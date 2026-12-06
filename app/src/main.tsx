@@ -1,3 +1,4 @@
+import { RegionCatalog, RegionDetail, Capitals } from "./features/exploration";
 import {
   AchievementsScreen,
   RatingScreen,
@@ -106,10 +107,16 @@ function App() {
   const props = { s, save: (n: State) => safely(() => save(n)), favorite };
   let content: React.ReactNode;
   if (base === "/") content = <Home {...props} />;
+  else if (base === "/regions") content = <RegionCatalog s={s} />;
+  else if (base.startsWith("/region/"))
+    content = (
+      <RegionDetail key={base} code={base.slice(8)} s={s} favorite={favorite} />
+    );
+  else if (base === "/capitals") content = <Capitals s={s} />;
   else if (base === "/places" || base === "/routes")
     content = (
       <Catalog
-        key={base}
+        key={path}
         s={s}
         favorite={favorite}
         kind={base === "/places" ? "places" : "routes"}
@@ -233,10 +240,12 @@ function App() {
     );
   const section = base.startsWith("/route")
     ? "/routes"
-    : base.startsWith("/place") ||
+    : base.startsWith("/region") ||
+        base === "/capitals" ||
+        base.startsWith("/place") ||
         base.startsWith("/city") ||
         base.startsWith("/material")
-      ? "/places"
+      ? "/regions"
       : base === "/"
         ? "/"
         : "/profile";
@@ -292,7 +301,7 @@ function App() {
       <nav className="bottom-nav" aria-label="Основная навигация">
         {[
           ["/", "home", "Главная"],
-          ["/places", "places", "Места"],
+          ["/regions", "places", "Регионы"],
           ["/routes", "routes", "Маршруты"],
           ["/profile", "profile", "Профиль"],
         ].map(([url, icon, label]) => (

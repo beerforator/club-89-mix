@@ -2015,3 +2015,235 @@ progress::-moz-progress-bar {
     font-size: 12px;
   }
 }
+
+/* Country exploration and the youth-capital guide share the Figma palette. */
+.eyebrow,
+.collection-label {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.explore-hero {
+  padding: 22px 20px;
+  border-radius: 22px;
+  background: var(--panel);
+  margin-bottom: 22px;
+}
+.explore-hero .eyebrow {
+  color: var(--accent);
+}
+.explore-hero h1 {
+  font-size: 29px;
+  line-height: 1.12;
+  margin: 12px 0;
+}
+.explore-hero p {
+  font-size: 15px;
+}
+.explore-hero > .text-link {
+  display: block;
+  text-align: center;
+  margin-top: 16px;
+}
+.youth-home {
+  padding: 22px 20px;
+  border-radius: 22px;
+  background: #caf7cd;
+  color: var(--panel);
+  margin: 24px 0;
+  overflow: hidden;
+}
+.youth-home h2 {
+  font-size: 32px;
+  line-height: 1.08;
+  margin: 12px 0;
+}
+.youth-home p {
+  color: #405844;
+  font-size: 15px;
+}
+.youth-home > small {
+  display: block;
+  margin-top: 14px;
+  color: #405844;
+  line-height: 1.5;
+}
+.capital-mosaic {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin: 18px 0;
+}
+.capital-mosaic img {
+  width: 100%;
+  height: 88px;
+  object-fit: cover;
+  border-radius: 14px 14px 30px 14px;
+}
+.region-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.region-card {
+  background: var(--panel);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.region-card-cover .photo,
+.region-placeholder {
+  width: 100%;
+  height: 112px;
+  object-fit: cover;
+  border-radius: 0 0 45px 0;
+}
+.region-placeholder {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background: #59565f;
+  color: var(--lavender);
+  font-size: 12px;
+}
+.region-card-copy {
+  padding: 12px;
+}
+.region-card h2 {
+  font-size: 16px;
+  line-height: 1.25;
+  margin: 8px 0 12px;
+}
+.region-state {
+  font-size: 11px;
+  color: #c5c6bf;
+}
+.region-state.is-open {
+  color: var(--accent);
+}
+.region-card small {
+  color: #c5c6bf;
+  font-size: 11px;
+  line-height: 1.4;
+  display: block;
+}
+.region-toggle {
+  display: flex;
+  flex-direction: row;
+  gap: 9px;
+  align-items: center;
+  font-size: 13px;
+  min-height: 44px;
+  margin-top: 8px;
+}
+.region-toggle input {
+  min-height: 18px;
+  padding: 0;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+}
+.content-origin {
+  display: block;
+  font-size: 10px !important;
+  color: var(--lavender) !important;
+  margin-bottom: 7px;
+}
+.context-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 16px 0;
+  font-size: 13px;
+  color: var(--accent);
+}
+.context-links a,
+.context-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.collection-link {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #caf7cd;
+  color: var(--panel);
+  border-radius: 20px;
+  padding: 18px;
+  margin: 20px 0;
+}
+.collection-link > span:last-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+.capital-list {
+  display: grid;
+  gap: 20px;
+}
+.capital-card {
+  border-radius: 22px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.capital-card .photo {
+  width: 100%;
+  height: 168px;
+  object-fit: cover;
+  border-radius: 0 0 50px 0;
+}
+.capital-copy {
+  padding: 18px;
+}
+.capital-copy small {
+  font-size: 11px;
+  color: #caf7cd;
+}
+.capital-copy h2 {
+  font-size: 25px;
+  margin: 8px 0;
+}
+.capital-copy p {
+  font-size: 14px;
+}
+.capital-copy > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+  color: var(--accent);
+}
+.capital-region {
+  border-top: 1px solid #50514b;
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (max-width: 350px) {
+  .region-card h2 {
+    font-size: 14px;
+  }
+  .region-card-copy {
+    padding: 10px;
+  }
+  .explore-hero h1 {
+    font-size: 26px;
+  }
+}
+
+.guide-intro {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}

@@ -1,3 +1,5 @@
+import { YOUTH, routeCollection } from "../exploration";
+import { findRegion } from "../regions";
 import { CityMaterials } from "./city-materials";
 import { useState } from "react";
 import { cities } from "../data";
@@ -60,6 +62,7 @@ export function PlaceCard({
         <Icon name={saved ? "heartFilled" : "heart"} />
       </button>
       <div className="card-body">
+        <small className="content-origin">{p.source}</small>
         <small>{p.city}</small>
         <a href={"#/place/" + p.id}>
           <h3>{p.name}</h3>
@@ -112,6 +115,7 @@ export function RouteCard({
         <Icon name={saved ? "heartFilled" : "heart"} />
       </button>
       <a className="route-body" href={"#/route/" + r.id}>
+        <small className="content-origin">{routeCollection(s, r)}</small>
         <small>
           {r.city} · {r.duration}
         </small>
@@ -134,113 +138,83 @@ export function RouteCard({
     </article>
   );
 }
-export function Home({ s, favorite }: TravelProps) {
-  const st = stats(s),
-    active = s.routes.find((r) => routeStatus(s, r) === "active");
+export function Home({ s }: TravelProps) {
+  const active = filterRoutes(s, emptyFilters).find(
+    (r) => routeStatus(s, r) === "active",
+  );
   return (
     <>
-      <RegionProgress count={st.regions} />
-      <div className="promo-scroll" aria-label="Подборки">
-        <a className="pastel-promo mint" href="#/city/Смоленск">
-          <div>
-            <h2>
-              Пять городов.
-              <br />
-              Тысячи открытий.
-            </h2>
-            <p>
-              Знакомьтесь с молодёжными
-              <br />
-              столицами России
-            </p>
-          </div>
-          <span className="round-arrow">
-            <Icon name="arrow" />
-          </span>
-        </a>
-        <a className="pastel-promo peach" href="#/propose">
-          <div>
-            <h2>
-              У каждого есть
-              <br />
-              особенное место
-            </h2>
-            <p>
-              Поделитесь своей находкой
-              <br />с путешественниками
-            </p>
-          </div>
-          <span className="round-arrow">
-            <Icon name="arrow" />
-          </span>
-        </a>
-      </div>
-      <section className="continue-card">
-        <div className="continue-copy">
-          <small>{active ? "Ваш маршрут ждёт" : "Начните с малого"}</small>
-          <h2>
-            {active ? active.name : "Большое путешествие начинается рядом"}
-          </h2>
-          <p>
-            {active
-              ? `${active.city} · ${active.places.filter((id) => isVisited(s, id)).length} из ${active.places.length} мест`
-              : "Найдите место для нового открытия"}
-          </p>
-        </div>
-        <img
-          src={active ? cityPhoto(active.city) : "/images/figma/moscow.webp"}
-          alt=""
-        />
-        <Action onClick={() => go(active ? "/route/" + active.id : "/places")}>
-          {active ? "Продолжить путешествие" : "Найти интересное место"}
-          <Icon name="arrow" />
+      <RegionProgress count={stats(s).regions} />
+      <section className="explore-hero">
+        <span className="eyebrow">Клуб 89</span>
+        <h1>
+          Страна начинается
+          <br />с вашего открытия
+        </h1>
+        <p>
+          89 регионов, их города и места. Выбирайте направление и сохраняйте
+          впечатления от поездок.
+        </p>
+        <Action onClick={() => go("/regions")}>
+          Исследовать регионы <Icon name="arrow" />
         </Action>
+        <a className="text-link" href="#/places">
+          Посмотреть все места
+        </a>
       </section>
-      <Section title="Куда едем дальше?" />
-      <div className="city-carousel">
-        {cities.map((c) => (
-          <a className="destination" key={c.name} href={"#/city/" + c.name}>
-            <Photo image={c.image} name={c.name} />
-            <div className="destination-title">
-              <div>
-                <small>Молодёжные столицы</small>
-                <h2>{c.name}</h2>
-                <p>{c.subtitle}</p>
-              </div>
-              <span className="round-arrow">
-                <Icon name="arrow" />
-              </span>
-            </div>
-          </a>
-        ))}
-      </div>
-      <p className="swipe-hint">
-        Листайте, чтобы выбрать город <span aria-hidden="true">→</span>
-      </p>
-      <Section title="Места для открытий" link="/places" />
-      <div className="place-grid">
-        {[
-          s.places.find((p) => p.id === "club-arkhangelskoye"),
-          s.places.find((p) => p.id === "p0-0"),
-          s.places.find((p) => p.id === "p3-0"),
-          s.places.find((p) => p.id === "p2-0"),
-        ]
-          .filter((p): p is Place => !!p && p.published)
-          .map((p) => (
-            <PlaceCard key={p.id} p={p} s={s} favorite={favorite} />
+      {active && (
+        <section className="continue-card">
+          <div className="continue-copy">
+            <small>Продолжить прогулку</small>
+            <h2>{active.name}</h2>
+            <p>
+              {active.city} ·{" "}
+              {active.places.filter((id) => isVisited(s, id)).length} из{" "}
+              {active.places.length} мест
+            </p>
+          </div>
+          <img src={cityPhoto(active.city)} alt="" />
+          <Action onClick={() => go("/route/" + active.id)}>
+            К маршруту <Icon name="arrow" />
+          </Action>
+        </section>
+      )}
+      <section className="youth-home">
+        <span className="collection-label">Специальная подборка</span>
+        <h2>
+          Молодёжные
+          <br />
+          столицы
+        </h2>
+        <p>
+          Городские путеводители: что посмотреть, где погулять и что прочитать о
+          городе.
+        </p>
+        <div className="capital-mosaic" aria-hidden="true">
+          {cities.slice(0, 3).map((c) => (
+            <img key={c.name} src={c.image} alt="" />
           ))}
-      </div>
-      <Section title="Готовые маршруты" link="/routes" />
-      <div className="route-list">
-        {s.routes.slice(0, 2).map((r) => (
-          <RouteCard key={r.id} r={r} s={s} favorite={favorite} />
-        ))}
-      </div>
+        </div>
+        <a className="secondary" href="#/capitals">
+          Выбрать из {cities.length} городов <Icon name="arrow" />
+        </a>
+        <small>Часть Клуба 89 · общий профиль и история посещений</small>
+      </section>
+      <a className="link-banner" href="#/routes">
+        <Icon name="routes" />
+        <div>
+          <b>Прогулки по местам</b>
+          <span>
+            Готовые маршруты. Уже посещённые места учитываются автоматически.
+          </span>
+        </div>
+        <Icon name="arrow" />
+      </a>
       <a className="link-banner" href="#/propose">
         <Icon name="plus" />
         <div>
           <b>Знаете особенное место?</b>
-          <span>Помогите другим его открыть</span>
+          <span>Предложите его для Клуба 89</span>
         </div>
         <Icon name="arrow" />
       </a>
@@ -249,35 +223,32 @@ export function Home({ s, favorite }: TravelProps) {
 }
 function useFilters(kind: string) {
   const [f, set] = useState<Filters>(() => {
+    const params = new URLSearchParams(location.hash.split("?")[1]);
+    // Explicit catalogue links take precedence over remembered browsing filters.
+    if (["city", "region", "source"].some((key) => params.has(key)))
+      return {
+        ...emptyFilters,
+        city: params.get("city") || "",
+        region: params.get("region") || "",
+        source: params.get("source") || "",
+      };
     try {
       return {
         ...emptyFilters,
         ...JSON.parse(sessionStorage.getItem("club89-filters-" + kind) || "{}"),
-        ...(new URLSearchParams(location.hash.split("?")[1]).has("city")
-          ? {
-              city:
-                new URLSearchParams(location.hash.split("?")[1]).get("city") ||
-                "",
-              query: "",
-              status: "all",
-              source: "",
-              category: "",
-              region: "",
-            }
-          : {}),
       };
     } catch {
       return { ...emptyFilters };
     }
   });
   const update = (next: Filters) => {
-    if (location.hash.includes("?city="))
+    if (location.hash.includes("?"))
       history.replaceState(null, "", location.hash.split("?")[0]);
     set(next);
     try {
       sessionStorage.setItem("club89-filters-" + kind, JSON.stringify(next));
     } catch {
-      /* Nonessential preferences; browsing remains available. */
+      /* Browsing remains available without session storage. */
     }
   };
   return [f, update] as const;
@@ -304,10 +275,21 @@ export function Catalog({
         title={isPlaces ? "Места" : "Маршруты"}
         sub={
           isPlaces
-            ? "Собирайте впечатления, а не планы"
-            : "Открывайте Россию шаг за шагом"
+            ? "Места всех регионов и городских подборок"
+            : "Готовые прогулки по местам Клуба 89 и молодёжных столиц"
         }
       />
+      <div className="context-links">
+        <a href="#/regions">По регионам</a>
+        <a href="#/capitals">Молодёжные столицы</a>
+      </div>
+      {!isPlaces && (
+        <p className="muted">
+          Посещённое место учитывается во всех маршрутах, куда оно входит. Баллы
+          за него начисляются один раз; отдельного бонуса за маршрут в макете
+          нет.
+        </p>
+      )}
       <div className="segmented" aria-label="Статус">
         {(isPlaces
           ? [
@@ -361,7 +343,9 @@ export function Catalog({
               .join(" · ")}
           </span>
           <button
-            onClick={() => set({ ...f, city: "", category: "", source: "" })}
+            onClick={() =>
+              set({ ...f, region: "", city: "", category: "", source: "" })
+            }
           >
             Сбросить
           </button>
@@ -505,10 +489,23 @@ export function City({
 }) {
   const c = cities.find((c) => c.name === name);
   if (!c) return <Empty title="Город не найден" />;
-  const places = filterPlaces(s, { ...emptyFilters, city: c.name });
-  const routes = filterRoutes(s, { ...emptyFilters, city: c.name });
+  const places = filterPlaces(s, {
+    ...emptyFilters,
+    city: c.name,
+    source: YOUTH,
+  });
+  const routes = filterRoutes(s, {
+    ...emptyFilters,
+    city: c.name,
+    source: YOUTH,
+  });
+  const region = findRegion(c.region);
   return (
     <>
+      <div className="context-links">
+        <a href="#/capitals">Молодёжные столицы</a>
+        {region && <a href={"#/region/" + region.code}>{region.name}</a>}
+      </div>
       <div className="detail-cover">
         <Photo image={c.image} name={c.name} large />
         <span className="tag">Молодёжная столица · {c.year}</span>
@@ -517,14 +514,20 @@ export function City({
       <p className="lead">{c.subtitle}</p>
       <p>
         Собрали места и прогулки для знакомства с городом. Сохраняйте интересное
-        и отправляйтесь за новыми впечатлениями.
+        и отправляйтесь за новыми впечатлениями. Это городской путеводитель
+        внутри Клуба 89: посещения и баллы общие.
       </p>
       <p className="muted">
         Мест: {places.length} · Маршрутов: {routes.length}
       </p>
       <Section
         title="Маршруты города"
-        link={"/routes?city=" + encodeURIComponent(c.name)}
+        link={
+          "/routes?city=" +
+          encodeURIComponent(c.name) +
+          "&source=" +
+          encodeURIComponent(YOUTH)
+        }
       />
       {!routes.length && <Empty title="Маршруты ещё готовятся" />}
       <div className="route-list">
@@ -534,7 +537,12 @@ export function City({
       </div>
       <Section
         title="Что посмотреть"
-        link={"/places?city=" + encodeURIComponent(c.name)}
+        link={
+          "/places?city=" +
+          encodeURIComponent(c.name) +
+          "&source=" +
+          encodeURIComponent(YOUTH)
+        }
       />
       {!places.length && <Empty title="Места ещё готовятся" />}
       <div className="place-grid">
@@ -583,6 +591,16 @@ export function PlaceDetail({
         >
           <Icon name={saved ? "heartFilled" : "heart"} />
         </button>
+      </div>
+      <div className="context-links">
+        {findRegion(p.region) && (
+          <a href={"#/region/" + findRegion(p.region)!.code}>{p.region}</a>
+        )}
+        {p.source === YOUTH && (
+          <a href={"#/city/" + encodeURIComponent(p.city)}>
+            Молодёжные столицы · {p.city}
+          </a>
+        )}
       </div>
       <Title title={p.name} sub={p.city + " · " + p.category} />
       <p>{p.description}</p>
@@ -634,6 +652,10 @@ export function PlaceDetail({
         </p>
       </details>
       <Section title="Входит в маршруты" />
+      <p className="muted">
+        Отметьте место один раз — посещение учтётся во всех маршрутах ниже, даже
+        если вы ещё не начали прогулку.
+      </p>
       <div className="route-list">
         {s.routes
           .filter((r) => r.places.includes(p.id))
@@ -698,7 +720,15 @@ export function RouteDetail({
           <Icon name={s.favorites.includes(r.id) ? "heartFilled" : "heart"} />
         </button>
       </div>
-      <Title title={r.name} sub={r.city} />
+      <div className="context-links">
+        <a href="#/routes">Все маршруты</a>
+        {routeCollection(s, r) === YOUTH && (
+          <a href={"#/city/" + encodeURIComponent(r.city)}>
+            Молодёжные столицы · {r.city}
+          </a>
+        )}
+      </div>
+      <Title title={r.name} sub={r.city + " · " + routeCollection(s, r)} />
       <p>{r.description}</p>
       <div className="route-progress">
         <strong>
@@ -713,7 +743,11 @@ export function RouteDetail({
             }}
           />
         </div>
-        <small>Каждое посещение подтверждается фотографией</small>
+        <small>
+          Уже посещённые места учитываются автоматически, в любом порядке. Новое
+          посещение подтверждается фотографией. Баллы за место начисляются один
+          раз, без дополнительного бонуса за маршрут.
+        </small>
       </div>
       {!started && !done && (
         <Action
