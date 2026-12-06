@@ -104,8 +104,8 @@ function AchievementDetails({
           </>
         )}
         <small className="muted">
-          В макете регион открывается после первого чекина. Дополнительные баллы
-          за награду не начисляются.
+          Регион открывается после первого посещения. Дополнительные баллы за
+          награду не начисляются.
         </small>
       </div>
       {!a.earned && (
@@ -185,10 +185,6 @@ export function AchievementsScreen({ s }: { s: State }) {
             : "Вы открыли все региональные достижения"}
         </Empty>
       )}
-      <p className="muted progress-note">
-        Условия региональных наград — демонстрационные. Награды за задания
-        добавим вместе с самими заданиями.
-      </p>
       {selected && (
         <AchievementDetails a={selected} onClose={() => select(null)} />
       )}
@@ -234,9 +230,6 @@ export function RatingScreen({ s }: { s: State }) {
   return (
     <>
       <Title title="Рейтинг" sub="По заработанным баллам" />
-      <p className="muted progress-note">
-        Участники вымышленные. Ваши баллы — из истории этого макета.
-      </p>
       <label className="search">
         <Icon name="search" />
         <input
@@ -283,8 +276,7 @@ export function RatingScreen({ s }: { s: State }) {
         <summary>Как считается рейтинг</summary>
         <p>
           Баллы за всё время, без сезонного сброса. При равной сумме участники
-          делят место: 1, 2, 2, 4. Поиск не меняет позиции. Это тестовые правила
-          до согласования с заказчиком.
+          делят место: 1, 2, 2, 4. Поиск не меняет позиции.
         </p>
       </details>
     </>
@@ -298,7 +290,7 @@ export function PointsScreen({ s }: { s: State }) {
       <div className="points-total">
         <span>Всего заработано</span>
         <strong>{totalPoints(s)}</strong>
-        <small>тестовых баллов</small>
+        <small>баллов</small>
       </div>
       {entries.length ? (
         <div className="points-list">
@@ -325,8 +317,8 @@ export function PointsScreen({ s }: { s: State }) {
         </Empty>
       )}
       <p className="muted progress-note">
-        В локальном макете — 25 баллов за новое посещение. Прежние начисления
-        сохранены без пересчёта.
+        За первое посещение места начисляется 25 баллов. Повторное посещение не
+        приносит дополнительных баллов.
       </p>
     </>
   );

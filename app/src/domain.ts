@@ -151,7 +151,7 @@ export function validateProfile(
     if (enabled("snils") && !validSnils(p.snils))
       errors.snils = "Контрольная сумма СНИЛС не совпадает";
   } else if (!p.resident)
-    errors.resident = "Подтвердите регистрацию в РФ (демонстрационный вариант)";
+    errors.resident = "Подтвердите регистрацию в РФ";
   if (!p.consent) errors.consent = "Нужно согласие";
   return errors;
 }

@@ -132,3 +132,53 @@ it("upgrades existing IndexedDB history and persists ledger and award dates acro
   expect(totalPoints(reloaded)).toBe(17);
   expect(await (await fetch(reloaded.checkins[0].photo)).text()).toBe("hello");
 });
+
+it("refreshes exact legacy seed copy without touching edited content or stored photos and progress", async () => {
+  const { repository, refreshSeedCopy } = await import("./repository");
+  const s = initialState();
+  const seedDescription = s.places[0].description;
+  s.places[0].description = `Откройте ${s.places[0].name.toLocaleLowerCase("ru")} в своём темпе. Остановитесь, рассмотрите детали и добавьте эту точку в историю путешествия. Это демонстрационное описание; точный текст и координаты будут сверены с выгрузкой заказчика.`;
+  s.places[0].name = "Название от редактора";
+  s.places[1].description =
+    "Описание редактора: выставка макетов и демонстрационное оборудование.";
+  s.places.at(-1)!.description +=
+    " Название, описание и фотография — из макета Клуба 89; координаты в этой версии служат для проверки сценария.";
+  s.routes.at(-1)!.description = s.routes
+    .at(-1)!
+    .description.replace(
+      "Маршрут с одной точкой посещения.",
+      "Демонстрационный маршрут с одной точкой посещения.",
+    );
+  s.favorites = ["p0-0"];
+  s.steps.r0 = 1;
+  s.checkins = [
+    {
+      id: "copy-check",
+      placeId: "p0-0",
+      date: "2026-12-06",
+      photo,
+      points: 25,
+    },
+  ];
+  await writeStored(s);
+  const loaded = await repository.load();
+  expect(loaded.places[0].description).toBe(seedDescription);
+  expect(loaded.places[0].name).toBe("Название от редактора");
+  expect(loaded.places[1].description).toBe(s.places[1].description);
+  expect(loaded.places.at(-1)!.description).toBe(
+    initialState().places.at(-1)!.description,
+  );
+  expect(loaded.routes.at(-1)!.description).toBe(
+    initialState().routes.at(-1)!.description,
+  );
+  expect(loaded.favorites).toEqual(s.favorites);
+  expect(loaded.steps).toEqual(s.steps);
+  expect(loaded.checkins[0]).toMatchObject({
+    id: "copy-check",
+    date: "2026-12-06",
+    points: 25,
+  });
+  expect(await (await fetch(loaded.checkins[0].photo)).text()).toBe("hello");
+  expect(refreshSeedCopy(loaded)).toBe(loaded);
+  expect((await readStored())!.places[0].description).toBe(seedDescription);
+});

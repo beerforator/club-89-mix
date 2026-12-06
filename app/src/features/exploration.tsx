@@ -88,7 +88,7 @@ export function RegionCatalog({ s }: { s: State }) {
           checked={withPlaces}
           onChange={(e) => setWithPlaces(e.target.checked)}
         />
-        Только с местами в макете
+        Только с доступными местами
       </label>
       <div className="section-title">
         <p className="results-count" aria-live="polite">
@@ -118,7 +118,7 @@ export function RegionCatalog({ s }: { s: State }) {
               <h2>{r.name}</h2>
               <small>
                 {r.places.length
-                  ? `${r.places.length} ${plural(r.places.length, ["место", "места", "мест"])} в макете`
+                  ? `${r.places.length} ${plural(r.places.length, ["место", "места", "мест"])}`
                   : "Места ещё не добавлены"}
               </small>
             </div>
@@ -144,10 +144,6 @@ export function RegionCatalog({ s }: { s: State }) {
           Измените поиск или условия отбора.
         </Empty>
       )}
-      <p className="source-note">
-        Каталог содержит 89 регионов. Наполнение действующего приложения пока не
-        перенесено; в макете показаны только доступные демонстрационные места.
-      </p>
     </>
   );
 }

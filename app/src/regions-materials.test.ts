@@ -65,7 +65,7 @@ describe("City materials", () => {
     for (const m of cityMaterials.filter((m) => m.status === "available")) {
       const text = materialText(m);
       expect(text).toContain(m.city);
-      expect(text).toContain(m.source);
+      expect(text).not.toContain(m.source);
       expect(m.sections.length).toBeGreaterThan(0);
       for (const section of m.sections) {
         expect(text).toContain(section.text);

@@ -180,7 +180,7 @@ function App() {
         onSubmit={(photo, coords) =>
           safely(async () => {
             await save(addCheckin(s, p.id, photo, coords));
-            setNotice("Посещение засчитано · +25 тестовых баллов");
+            setNotice("Посещение засчитано · +25 баллов");
             go("/profile");
           })
         }
@@ -205,7 +205,7 @@ function App() {
                 },
               ],
             });
-            setNotice("Предложение отправлено в локальную очередь");
+            setNotice("Предложение отправлено на рассмотрение");
             go("/profile");
           })
         }
@@ -256,7 +256,6 @@ function App() {
       }
     >
       <div className="app-scroll">
-        <div className="demo-strip">Локальный макет · тестовые данные</div>
         <header className="app-header">
           {base === "/" ? (
             <a href="#/" aria-label="Клуб 89 — главная">
@@ -293,9 +292,9 @@ function App() {
           {content}
         </main>
         <footer>
-          Клуб 89 · {stats(s).points} тестовых баллов
+          Клуб 89 · {stats(s).points} баллов
           <br />
-          <a href="#/info">О приложении и локальной версии</a>
+          <a href="#/info">О приложении</a>
         </footer>
       </div>
       <nav className="bottom-nav" aria-label="Основная навигация">

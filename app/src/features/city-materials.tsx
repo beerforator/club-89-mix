@@ -17,7 +17,7 @@ export function CityMaterials({ city }: { city: string }) {
           <a className="material-card" href={"#/material/" + m.id} key={m.id}>
             <span className="tag">Читать · подборка</span>
             <h3>{m.title}</h3>
-            <p>Места и идеи из исходного прототипа</p>
+            <p>Места и идеи для прогулки</p>
             <span className="material-action">
               Открыть материал <Icon name="arrow" />
             </span>
@@ -57,10 +57,6 @@ export function CityMaterialScreen({ id, s }: { id: string; s: State }) {
         К подборке города
       </a>
       <Title title={m.title} sub="Идеи для самостоятельной прогулки" />
-      <p className="material-disclosure">
-        Подборка из демонстрационного HTML-прототипа. Полный путеводитель ещё
-        ожидается.
-      </p>
       {m.sections.map((section) => {
         const place = s.places.find(
           (p) => p.name === section.title && p.city === m.city && p.published,
@@ -86,7 +82,7 @@ export function CityMaterialScreen({ id, s }: { id: string; s: State }) {
         Скачать текст подборки
       </Action>
       <p className="muted">
-        Источник: {m.source}. Чтение не начисляет баллы и не отмечает посещения.
+        Чтение не начисляет баллы и не отмечает посещения.
       </p>
     </article>
   );

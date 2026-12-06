@@ -45,11 +45,6 @@ export function Registration({
         <h1>Анкета участника</h1>
         <p>Для участия и сохранения вашего прогресса</p>
       </div>
-      <div className="info">
-        Это локальная проверка сценария. Используйте только вымышленные данные.
-        Поля иностранного участника — предварительный вариант до ответа
-        заказчика.
-      </div>
       <div className="detail-actions">
         <Action
           secondary
@@ -60,7 +55,9 @@ export function Registration({
               .catch((e) => err({ form: e.message }))
           }
         >
-          Подставить имя из {platform.kind === "local" ? "демо-аккаунта" : "VK"}
+          {platform.kind === "local"
+            ? "Подставить имя"
+            : "Подставить имя из VK"}
         </Action>
         <Action
           secondary
@@ -68,7 +65,7 @@ export function Registration({
             set({
               ...emptyProfile,
               firstName: "Алексей",
-              lastName: "Тестовый",
+              lastName: "Путешественник",
               birthDate: "1995-06-15",
               region: "Москва",
               phone: "+79990000000",
@@ -79,7 +76,7 @@ export function Registration({
             })
           }
         >
-          Заполнить тестовый пример
+          Заполнить пример
         </Action>
       </div>
       <form
@@ -106,7 +103,7 @@ export function Registration({
           <>
             <p>
               Зарегистрироваться могут иностранные граждане, зарегистрированные
-              в РФ. Способ подтверждения ещё согласуется.
+              в РФ.
             </p>
             <label className="check">
               <input
@@ -114,7 +111,7 @@ export function Registration({
                 checked={p.resident}
                 onChange={(e) => update("resident", e.target.checked)}
               />
-              У меня есть регистрация в РФ (тестовый сценарий)
+              У меня есть регистрация в РФ
             </label>
             {errors.resident && (
               <small className="error">{errors.resident}</small>
@@ -155,8 +152,7 @@ export function Registration({
             checked={p.consent}
             onChange={(e) => update("consent", e.target.checked)}
           />
-          Согласен сохранить вымышленные данные в этом браузере для проверки
-          сценария. Рабочие документы согласия будут предоставлены заказчиком.
+          Сохранить данные анкеты на этом устройстве.
         </label>
         {errors.consent && <small className="error">{errors.consent}</small>}
         {errors.form && <p className="error">{errors.form}</p>}
@@ -220,9 +216,8 @@ export function Checkin({
       </div>
       <section className="paper form">
         <div className="info">
-          Радиус проверки — 500 м. Координаты мест демонстрационные. Для
-          проверки сценария можно выбрать тестовую позицию. EXIF прошлых
-          фотографий пока не проверяется.
+          Для подтверждения посещения нужна фотография и позиция в пределах 500
+          метров от места.
         </div>
         <Action
           secondary
@@ -251,7 +246,7 @@ export function Checkin({
                 setMock(true);
               }}
             >
-              Тест: рядом с местом
+              Выбрать точку у места
             </button>
             <button
               onClick={() => {
@@ -259,13 +254,13 @@ export function Checkin({
                 setMock(true);
               }}
             >
-              Тест: слишком далеко
+              Выбрать удалённую точку
             </button>
           </div>
         )}
         {coords && (
           <p>
-            {mock ? "Тестовая позиция" : "Позиция устройства"} ·{" "}
+            {mock ? "Позиция задана вручную" : "Позиция устройства"} ·{" "}
             {Math.round(distanceMeters(coords, place))} м до места
           </p>
         )}
@@ -411,12 +406,8 @@ export function Admin({
   return (
     <>
       <div className="page-title">
-        <h1>Локальная админка</h1>
-        <p>Стенд для проверки контента, модерации и выгрузки</p>
-      </div>
-      <div className="info">
-        Переключение роли доступно только для демонстрации. Это не настоящая
-        авторизация администратора; в рабочем приложении права проверяет сервер.
+        <h1>Управление приложением</h1>
+        <p>Контент, модерация и участники</p>
       </div>
       <div className="detail-actions">
         {[
@@ -642,8 +633,7 @@ export function Admin({
           <h2>Поля анкеты</h2>
           <p>
             Снимите отметку, чтобы исключить поле из формы. Существующие
-            значения не удаляются. Для реального сервера это правило требуется
-            согласовать.
+            значения не удаляются.
           </p>
           {fields.map((k) => (
             <label className="check" key={k}>

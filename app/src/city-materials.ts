@@ -146,8 +146,6 @@ export function materialsForCity(city: string) {
 export function materialText(m: CityMaterial) {
   return [
     m.title,
-    "Демонстрационный материал из HTML-прототипа. Не полный путеводитель.",
     ...m.sections.flatMap((s) => [s.title, s.text]),
-    "Источник: " + m.source,
   ].join("\n\n");
 }
