@@ -1,3 +1,10 @@
+import {
+  synchronizeProgress,
+  totalPoints,
+  visitedRegionKeys,
+  type PointEntry,
+  type Award,
+} from "./progress";
 import { findRegion } from "./regions";
 export type Place = {
   id: string;
@@ -57,6 +64,9 @@ export type Proposal = {
 };
 export type State = {
   version: 1;
+  progressVersion?: 1;
+  pointLedger?: PointEntry[];
+  awards?: Award[];
   seedRevision?: number;
   onboarded: boolean;
   profile: Profile | null;
@@ -184,21 +194,19 @@ export function addCheckin(
     throw Error("Не удалось определить координаты. Повторите попытку");
   if (distanceMeters(coords, place) > 500)
     throw Error("До места больше 500 метров");
-  return {
+  return synchronizeProgress({
     ...s,
     checkins: [
       ...s.checkins,
       { id: crypto.randomUUID(), placeId, photo, date: now, points: 25 },
     ],
-  };
+  });
 }
 export function stats(s: State) {
   const visited = new Set(s.checkins.map((c) => c.placeId));
   return {
-    points: s.checkins.reduce((n, c) => n + c.points, 0),
-    regions: new Set(
-      s.places.filter((p) => visited.has(p.id)).map((p) => p.region),
-    ).size,
+    points: totalPoints(s),
+    regions: visitedRegionKeys(s).size,
     places: visited.size,
     routes: s.routes.filter(
       (r) => r.places.length > 0 && r.places.every((id) => visited.has(id)),

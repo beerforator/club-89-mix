@@ -1,0 +1,144 @@
+import type { State } from "./domain";
+import { findRegion } from "./regions";
+
+export type PointEntry = {
+  id: string;
+  eventId: string;
+  kind: "checkin";
+  placeId: string;
+  label: string;
+  date: string;
+  amount: number;
+};
+export type Award = { id: string; earnedAt: string | null };
+export const achievementDefinitions = [
+  { id: "regions-1", target: 1, name: "Первый шаг" },
+  { id: "regions-5", target: 5, name: "Новые горизонты" },
+  { id: "regions-10", target: 10, name: "Исследователь" },
+  { id: "regions-25", target: 25, name: "Большое путешествие" },
+  { id: "regions-50", target: 50, name: "Полстраны за плечами" },
+  { id: "regions-75", target: 75, name: "Дальние рубежи" },
+  { id: "regions-89", target: 89, name: "Вся страна" },
+].map((d) => ({ ...d, image: `/images/achievements/region-${d.target}.svg` }));
+
+export function visitedRegionKeys(s: State) {
+  const places = new Map(s.places.map((p) => [p.id, p]));
+  return new Set(
+    s.checkins.flatMap((c) => {
+      const region = places.get(c.placeId)?.region;
+      return region
+        ? [findRegion(region)?.code || region.trim().toLocaleLowerCase("ru")]
+        : [];
+    }),
+  );
+}
+
+// An immutable record of the original check-in amount, not a recalculated tariff.
+export function pointEntries(s: State): PointEntry[] {
+  const entries = [...(s.pointLedger || [])];
+  const events = new Set(entries.map((e) => e.eventId));
+  for (const c of s.checkins) {
+    const eventId = `checkin:${c.id}`;
+    if (events.has(eventId)) continue;
+    entries.push({
+      id: eventId,
+      eventId,
+      kind: "checkin",
+      placeId: c.placeId,
+      label:
+        s.places.find((p) => p.id === c.placeId)?.name || "Место из архива",
+      date: c.date,
+      amount: c.points,
+    });
+    events.add(eventId);
+  }
+  return entries;
+}
+export const totalPoints = (s: State) =>
+  pointEntries(s).reduce((sum, e) => sum + e.amount, 0);
+
+// One id per award. Historical dates come from check-ins, never from reload time.
+export function synchronizeProgress(s: State): State {
+  const awards = [...(s.awards || [])];
+  const earned = new Set(awards.map((a) => a.id));
+  const chronological = [...s.checkins].sort((a, b) => {
+    const x = Date.parse(a.date),
+      y = Date.parse(b.date);
+    return (
+      (Number.isFinite(x) ? x : Infinity) - (Number.isFinite(y) ? y : Infinity)
+    );
+  });
+  const places = new Map(s.places.map((p) => [p.id, p]));
+  const regions = new Set<string>();
+  for (let i = 0; i < chronological.length; i++) {
+    const region = places.get(chronological[i].placeId)?.region;
+    if (region)
+      regions.add(
+        findRegion(region)?.code || region.trim().toLocaleLowerCase("ru"),
+      );
+    const count = regions.size;
+    for (const d of achievementDefinitions) {
+      if (count < d.target || earned.has(d.id)) continue;
+      awards.push({
+        id: d.id,
+        earnedAt: Number.isFinite(Date.parse(chronological[i].date))
+          ? chronological[i].date
+          : null,
+      });
+      earned.add(d.id);
+    }
+  }
+  return { ...s, progressVersion: 1, pointLedger: pointEntries(s), awards };
+}
+export function achievements(s: State) {
+  const count = visitedRegionKeys(s).size;
+  const awards = synchronizeProgress(s).awards!;
+  return achievementDefinitions.map((d) => {
+    const award = awards.find((a) => a.id === d.id);
+    return {
+      ...d,
+      current: award ? d.target : Math.min(count, d.target),
+      earned: !!award,
+      earnedAt: award?.earnedAt ?? null,
+    };
+  });
+}
+
+export type RankedParticipant = {
+  id: string;
+  name: string;
+  points: number;
+  regions: number;
+  self?: boolean;
+  rank: number;
+};
+// Fictional participants; no VK people, avatars or friends are imported.
+const demoParticipants = [
+  { id: "demo-1", name: "Александра Северная", points: 250, regions: 5 },
+  { id: "demo-2", name: "Михаил Ветров", points: 175, regions: 4 },
+  { id: "demo-3", name: "Анна Озёрная", points: 125, regions: 3 },
+  { id: "demo-4", name: "Даниил Лесной", points: 100, regions: 3 },
+  { id: "demo-5", name: "Мария Береговая", points: 75, regions: 2 },
+  { id: "demo-6", name: "Иван Полярный", points: 50, regions: 2 },
+  { id: "demo-7", name: "София Горная", points: 25, regions: 1 },
+  { id: "demo-8", name: "Артём Дорожный", points: 0, regions: 0 },
+];
+export function leaderboard(s: State): RankedParticipant[] {
+  const people: Omit<RankedParticipant, "rank">[] = [...demoParticipants];
+  if (s.profile)
+    people.push({
+      id: "self",
+      self: true,
+      name:
+        [s.profile.firstName, s.profile.lastName].filter(Boolean).join(" ") ||
+        "Вы",
+      points: totalPoints(s),
+      regions: visitedRegionKeys(s).size,
+    });
+  people.sort((a, b) => b.points - a.points || a.id.localeCompare(b.id));
+  let rank = 0;
+  return people.map((p, i) => {
+    if (!i || p.points !== people[i - 1].points) rank = i + 1;
+    return { ...p, rank };
+  });
+}

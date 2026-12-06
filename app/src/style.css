@@ -1754,3 +1754,264 @@ body:has(.device-preview) {
 .city-reading > .muted {
   margin-top: 20px;
 }
+
+/* Profile progress: original Доп.Фичи badge geometry, V10/V11/V29/V30. */
+.achievement-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 8px;
+  margin: 24px 0;
+}
+.achievement-cell {
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  cursor: pointer;
+  text-align: center;
+}
+.achievement-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 111px;
+  aspect-ratio: 1;
+}
+.achievement-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.achievement-art.locked img {
+  opacity: 0.42;
+  filter: grayscale(0.65);
+}
+.achievement-check {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  background: #def080;
+  color: #30312c;
+  border: 3px solid #484848;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+.achievement-name {
+  font-size: 13px;
+  line-height: 1.25;
+  margin-top: 8px;
+  min-height: 33px;
+  overflow-wrap: anywhere;
+}
+.achievement-count {
+  font-size: 11px;
+  color: #c7c7c7;
+  margin-top: 5px;
+}
+.achievement-cell progress {
+  width: 65%;
+  height: 4px;
+  margin-top: 8px;
+}
+progress {
+  border: 0;
+  border-radius: 10px;
+  background: #62635d;
+  accent-color: #def080;
+  overflow: hidden;
+}
+progress::-webkit-progress-bar {
+  background: #62635d;
+  border-radius: 10px;
+}
+progress::-webkit-progress-value {
+  background: #def080;
+  border-radius: 10px;
+}
+progress::-moz-progress-bar {
+  background: #def080;
+  border-radius: 10px;
+}
+.achievement-detail {
+  text-align: center;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 14px;
+  margin: 20px 0 24px;
+}
+.achievement-detail .large {
+  max-width: 166px;
+  width: 166px;
+}
+.achievement-detail p {
+  margin: 0;
+  line-height: 1.5;
+}
+.achievement-detail progress {
+  width: 100%;
+  height: 8px;
+}
+.achievement-earned {
+  color: #def080;
+}
+.progress-note {
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 18px 0;
+}
+.rating-list {
+  display: grid;
+  gap: 8px;
+}
+.rating-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #30312c;
+  border-radius: 18px;
+  padding: 12px;
+  min-height: 78px;
+}
+.rating-row.self {
+  background: #def080;
+  color: #30312c;
+}
+.rating-avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #60615c;
+  color: white;
+  font-size: 13px;
+}
+.rating-person {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+}
+.rating-person b {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.rating-person > span {
+  font-size: 12px;
+  opacity: 0.8;
+}
+.self-label {
+  display: inline-block;
+  font-size: 10px;
+  margin-left: 5px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  padding: 1px 4px;
+}
+.rating-rank {
+  display: grid;
+  place-items: center;
+  min-width: 43px;
+  min-height: 27px;
+  border-radius: 20px;
+  background: white;
+  color: #30312c;
+  font-size: 14px;
+  padding: 3px 8px;
+}
+.rank-1 {
+  background: #ffbf9d;
+}
+.rank-2 {
+  background: #b3eef0;
+}
+.rank-3 {
+  background: #b0a8fe;
+}
+.rating-own {
+  margin-top: 20px;
+}
+.rating-own h2 {
+  font-size: 14px;
+  font-weight: 400;
+  color: #ccc;
+  margin-bottom: 9px;
+}
+.rating-rules {
+  margin: 24px 0;
+  font-size: 13px;
+  color: #ccc;
+  line-height: 1.5;
+}
+.rating-rules summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.points-total {
+  display: grid;
+  gap: 8px;
+  padding: 24px;
+  background: #fff;
+  color: #30312c;
+  border-radius: 22px;
+  margin: 22px 0;
+}
+.points-total strong {
+  font-size: 48px;
+  font-weight: 500;
+}
+.points-list {
+  display: grid;
+  gap: 10px;
+}
+.points-list a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #30312c;
+  border-radius: 18px;
+  padding: 16px;
+  text-decoration: none;
+}
+.points-list a > div {
+  display: grid;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+}
+.points-list b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.points-list span,
+.points-list small {
+  color: #c7c7c7;
+  font-size: 12px;
+}
+.points-list strong {
+  color: #def080;
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .achievement-tabs > button {
+    font-size: 11px;
+    padding: 8px 3px;
+    white-space: nowrap;
+  }
+  .achievement-name {
+    font-size: 12px;
+  }
+}

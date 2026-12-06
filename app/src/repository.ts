@@ -1,3 +1,4 @@
+import { synchronizeProgress } from "./progress";
 import { readStored, writeStored } from "./storage";
 import { initialState, clubPlaces, clubRoutes } from "./data";
 import type { State } from "./domain";
@@ -34,7 +35,19 @@ export const repository: Repository = {
   async load() {
     try {
       const stored = await readStored();
-      if (stored) return stored;
+      if (stored) {
+        const next = synchronizeProgress(stored);
+        if (
+          JSON.stringify([
+            stored.progressVersion,
+            stored.pointLedger,
+            stored.awards,
+          ]) !==
+          JSON.stringify([next.progressVersion, next.pointLedger, next.awards])
+        )
+          await writeStored(next);
+        return next;
+      }
       const raw = localStorage.getItem(KEY);
       const old = raw ? JSON.parse(raw) : initialState();
       if (
@@ -44,7 +57,7 @@ export const repository: Repository = {
         !Array.isArray(old.routes)
       )
         throw Error("Неподдерживаемые локальные данные");
-      const next = upgradeDemo(old);
+      const next = synchronizeProgress(upgradeDemo(old));
       await writeStored(next, raw || undefined);
       // Remove the active legacy snapshot only after the atomic transaction commits.
       if (raw) localStorage.removeItem(KEY);
@@ -58,7 +71,7 @@ export const repository: Repository = {
   },
   async save(s) {
     try {
-      await writeStored(s);
+      await writeStored(synchronizeProgress(s));
     } catch {
       throw Error(
         "Не удалось сохранить: хранилище заполнено или недоступно. Освободите место и повторите — посещение пока не засчитано.",

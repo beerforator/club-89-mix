@@ -1,3 +1,8 @@
+import {
+  AchievementsScreen,
+  RatingScreen,
+  PointsScreen,
+} from "./features/progress";
 import { CityMaterialScreen } from "./features/city-materials";
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -129,6 +134,9 @@ function App() {
     content = <CityMaterialScreen id={base.slice(10)} s={s} />;
   else if (base === "/saved") content = <Saved {...props} />;
   else if (base === "/profile") content = <ProfileScreen s={s} />;
+  else if (base === "/achievements") content = <AchievementsScreen s={s} />;
+  else if (base === "/rating") content = <RatingScreen s={s} />;
+  else if (base === "/points") content = <PointsScreen s={s} />;
   else if (base === "/history") content = <History s={s} />;
   else if (base === "/photos")
     content = (

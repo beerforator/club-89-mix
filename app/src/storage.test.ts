@@ -106,3 +106,29 @@ it("migrates legacy localStorage once, then uses IndexedDB without resetting his
     vi.unstubAllGlobals();
   }
 });
+
+it("upgrades existing IndexedDB history and persists ledger and award dates across repeated loads", async () => {
+  const { repository } = await import("./repository");
+  const { totalPoints } = await import("./progress");
+  const s = initialState();
+  s.checkins = [
+    {
+      id: "historical",
+      placeId: s.places[0].id,
+      date: "2026-12-01T10:00:00Z",
+      photo,
+      points: 17,
+    },
+  ];
+  s.favorites = [s.places[0].id];
+  await writeStored(s);
+  const loaded = await repository.load();
+  expect(loaded.pointLedger).toHaveLength(1);
+  expect(loaded.awards?.[0].earnedAt).toBe(s.checkins[0].date);
+  const reloaded = await repository.load();
+  expect(reloaded.pointLedger).toEqual(loaded.pointLedger);
+  expect(reloaded.awards).toEqual(loaded.awards);
+  expect(reloaded.favorites).toEqual(s.favorites);
+  expect(totalPoints(reloaded)).toBe(17);
+  expect(await (await fetch(reloaded.checkins[0].photo)).text()).toBe("hello");
+});

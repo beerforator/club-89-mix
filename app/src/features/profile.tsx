@@ -1,3 +1,5 @@
+import { AchievementPreview } from "./progress";
+import { leaderboard } from "../progress";
 import { useState } from "react";
 import { stats, type State } from "../domain";
 import {
@@ -13,6 +15,7 @@ import {
   plural,
 } from "../ui";
 export function ProfileScreen({ s }: { s: State }) {
+  const ownRank = leaderboard(s).find((p) => p.self)?.rank;
   const st = stats(s),
     name = s.profile
       ? [s.profile.firstName, s.profile.lastName].filter(Boolean).join(" ")
@@ -55,7 +58,7 @@ export function ProfileScreen({ s }: { s: State }) {
       )}
       <RegionProgress count={st.regions} />
       <div className="profile-metrics">
-        <a className="metric white" href="#/history">
+        <a className="metric white" href="#/points">
           <span>
             Заработано
             <br />
@@ -64,21 +67,27 @@ export function ProfileScreen({ s }: { s: State }) {
           <strong>{st.points}</strong>
           <Icon name="arrow" />
         </a>
-        <a className="metric lavender" href="#/history">
+        <a className="metric lavender" href="#/rating">
           <span>
-            Посещено
+            Место в
             <br />
-            мест
+            рейтинге
           </span>
-          <strong>{st.places}</strong>
+          <strong>{ownRank ?? "—"}</strong>
           <Icon name="arrow" />
         </a>
+      </div>
+      <div className="profile-route-total">
+        <Icon name="places" />
+        <span>Посещено мест</span>
+        <strong>{st.places}</strong>
       </div>
       <div className="profile-route-total">
         <Icon name="routes" />
         <span>Пройдено маршрутов</span>
         <strong>{st.routes}</strong>
       </div>
+      <AchievementPreview s={s} />
       <Section title="Мои фотографии" link="/photos" />
       <div className="photo-grid preview">
         {s.checkins
