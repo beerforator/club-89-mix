@@ -53,6 +53,9 @@ describe("Registration and checkin boundaries", () => {
         lat: p.lat + 0.01,
       }),
     ).toThrow("500");
+    expect(() =>
+      addCheckin(s, p.id, "data:image/png;base64,AA", { lat: NaN, lon: p.lon }),
+    ).toThrow("координаты");
     s = addCheckin(s, p.id, "data:image/png;base64,AA", p);
     expect(stats(s)).toMatchObject({
       points: 25,

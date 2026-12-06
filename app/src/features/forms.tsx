@@ -1,3 +1,4 @@
+import { CheckinPhoto } from "./checkin-photo";
 import { useState } from "react";
 import { cities } from "../data";
 import {
@@ -214,6 +215,7 @@ export function Checkin({
           secondary
           onClick={() => {
             setBusy(true);
+            setCoords(null);
             platform
               .location()
               .then((p) => {
@@ -259,7 +261,7 @@ export function Checkin({
             {error}
           </p>
         )}
-        <PhotoInput onChange={setPhoto} />
+        <CheckinPhoto onChange={setPhoto} />
         {photo && (
           <img className="upload-preview" src={photo} alt="Фото посещения" />
         )}

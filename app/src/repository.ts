@@ -1,3 +1,4 @@
+import { readStored, writeStored } from "./storage";
 import { initialState, clubPlaces, clubRoutes } from "./data";
 import type { State } from "./domain";
 export interface Repository {
@@ -31,36 +32,36 @@ export function upgradeDemo(s: State): State {
 }
 export const repository: Repository = {
   async load() {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return initialState();
     try {
-      const s = JSON.parse(raw);
+      const stored = await readStored();
+      if (stored) return stored;
+      const raw = localStorage.getItem(KEY);
+      const old = raw ? JSON.parse(raw) : initialState();
       if (
-        s.version !== 1 ||
-        !Array.isArray(s.places) ||
-        !Array.isArray(s.checkins) ||
-        !Array.isArray(s.routes) ||
-        !Array.isArray(s.proposals)
+        old.version !== 1 ||
+        !Array.isArray(old.checkins) ||
+        !Array.isArray(old.places) ||
+        !Array.isArray(old.routes)
       )
-        throw Error();
-      const next = upgradeDemo(s);
-      if (next !== s) {
-        localStorage.setItem(KEY + "-before-design-v2", raw);
-        localStorage.setItem(KEY, JSON.stringify(next));
-      }
-      return next;
-    } catch {
+        throw Error("Неподдерживаемые локальные данные");
+      const next = upgradeDemo(old);
+      await writeStored(next, raw || undefined);
+      // Remove the active legacy snapshot only after the atomic transaction commits.
+      if (raw) localStorage.removeItem(KEY);
+      return (await readStored())!;
+    } catch (e) {
       throw Error(
-        "Не удалось прочитать локальные данные. Скачайте резервную копию или сбросьте демо через настройки браузера.",
+        "Не удалось открыть хранилище. Данные не сброшены. Разрешите хранение данных сайта и повторите. " +
+          (e instanceof Error ? e.message : ""),
       );
     }
   },
   async save(s) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(s));
+      await writeStored(s);
     } catch {
       throw Error(
-        "Не удалось сохранить данные: хранилище заполнено или недоступно. Уменьшите размер фотографий.",
+        "Не удалось сохранить: хранилище заполнено или недоступно. Освободите место и повторите — посещение пока не засчитано.",
       );
     }
   },

@@ -40,6 +40,8 @@ export type Checkin = {
   date: string;
   photo: string;
   points: number;
+  photoPreview?: string;
+  photoType?: string;
 };
 export type Proposal = {
   id: string;
@@ -167,9 +169,16 @@ export function addCheckin(
   )
     throw Error("Сначала заполните анкету");
   if (!place) throw Error("Место недоступно");
-  if (!photo.startsWith("data:image/")) throw Error("Добавьте фотографию");
+  if (!photo.startsWith("data:image/") && !photo.startsWith("blob:"))
+    throw Error("Добавьте фотографию");
   if (s.checkins.some((c) => c.placeId === placeId))
     throw Error("Посещение уже засчитано");
+  if (
+    ![coords.lat, coords.lon].every(Number.isFinite) ||
+    Math.abs(coords.lat) > 90 ||
+    Math.abs(coords.lon) > 180
+  )
+    throw Error("Не удалось определить координаты. Повторите попытку");
   if (distanceMeters(coords, place) > 500)
     throw Error("До места больше 500 метров");
   return {

@@ -252,12 +252,25 @@ function useFilters(kind: string) {
       return {
         ...emptyFilters,
         ...JSON.parse(sessionStorage.getItem("club89-filters-" + kind) || "{}"),
+        ...(new URLSearchParams(location.hash.split("?")[1]).has("city")
+          ? {
+              city:
+                new URLSearchParams(location.hash.split("?")[1]).get("city") ||
+                "",
+              query: "",
+              status: "all",
+              source: "",
+              category: "",
+            }
+          : {}),
       };
     } catch {
       return { ...emptyFilters };
     }
   });
   const update = (next: Filters) => {
+    if (location.hash.includes("?city="))
+      history.replaceState(null, "", location.hash.split("?")[0]);
     set(next);
     try {
       sessionStorage.setItem("club89-filters-" + kind, JSON.stringify(next));
@@ -461,6 +474,8 @@ export function City({
 }) {
   const c = cities.find((c) => c.name === name);
   if (!c) return <Empty title="Город не найден" />;
+  const places = filterPlaces(s, { ...emptyFilters, city: c.name });
+  const routes = filterRoutes(s, { ...emptyFilters, city: c.name });
   return (
     <>
       <div className="detail-cover">
@@ -473,21 +488,28 @@ export function City({
         Собрали места и прогулки для знакомства с городом. Сохраняйте интересное
         и отправляйтесь за новыми впечатлениями.
       </p>
-      <Section title="Маршруты города" />
+      <p className="muted">
+        Мест: {places.length} · Маршрутов: {routes.length}
+      </p>
+      <Section
+        title="Маршруты города"
+        link={"/routes?city=" + encodeURIComponent(c.name)}
+      />
+      {!routes.length && <Empty title="Маршруты ещё готовятся" />}
       <div className="route-list">
-        {s.routes
-          .filter((r) => r.city === c.name)
-          .map((r) => (
-            <RouteCard key={r.id} r={r} s={s} favorite={favorite} />
-          ))}
+        {routes.map((r) => (
+          <RouteCard key={r.id} r={r} s={s} favorite={favorite} />
+        ))}
       </div>
-      <Section title="Что посмотреть" />
+      <Section
+        title="Что посмотреть"
+        link={"/places?city=" + encodeURIComponent(c.name)}
+      />
+      {!places.length && <Empty title="Места ещё готовятся" />}
       <div className="place-grid">
-        {s.places
-          .filter((p) => p.city === c.name && p.published)
-          .map((p) => (
-            <PlaceCard key={p.id} p={p} s={s} favorite={favorite} />
-          ))}
+        {places.slice(0, 3).map((p) => (
+          <PlaceCard key={p.id} p={p} s={s} favorite={favorite} />
+        ))}
       </div>
       <details className="source-note">
         <summary>О подборке</summary>

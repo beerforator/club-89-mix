@@ -87,7 +87,7 @@ export function ProfileScreen({ s }: { s: State }) {
           .map((c) => (
             <a key={c.id} href={"#/photos?photo=" + c.id}>
               <img
-                src={c.photo}
+                src={c.photoPreview || c.photo}
                 alt={
                   s.places.find((p) => p.id === c.placeId)?.name ||
                   "Фото посещения"
@@ -176,7 +176,7 @@ export function History({ s }: { s: State }) {
               const p = s.places.find((p) => p.id === c.placeId);
               return (
                 <a href={"#/place/" + c.placeId} key={c.id}>
-                  <img src={c.photo} alt="" />
+                  <img src={c.photoPreview || c.photo} alt="" />
                   <div>
                     <small>
                       {new Date(c.date).toLocaleDateString("ru-RU", {
@@ -246,7 +246,7 @@ export function Photos({
           .map((c) => (
             <button key={c.id} onClick={() => showPhoto(c.id)}>
               <img
-                src={c.photo}
+                src={c.photoPreview || c.photo}
                 alt={
                   s.places.find((p) => p.id === c.placeId)?.name ||
                   "Фото посещения"
@@ -282,7 +282,7 @@ export function Photos({
           </p>
           <a
             className="primary"
-            download={`club89-${chosen.id}.${chosen.photo.startsWith("data:image/webp") ? "webp" : chosen.photo.startsWith("data:image/png") ? "png" : "jpg"}`}
+            download={`club89-${chosen.id}.${chosen.photoType === "image/webp" || chosen.photo.startsWith("data:image/webp") ? "webp" : chosen.photoType === "image/png" || chosen.photo.startsWith("data:image/png") ? "png" : "jpg"}`}
             href={chosen.photo}
           >
             Скачать фотографию

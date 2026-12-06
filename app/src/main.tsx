@@ -17,7 +17,8 @@ import { ProfileScreen, History, Photos, Info } from "./features/profile";
 import { Onboarding } from "./features/onboarding";
 import "./style.css";
 const scrollPositions = new Map<string, number>();
-const appScroller = () => document.querySelector<HTMLElement>(".device-preview .app-scroll");
+const appScroller = () =>
+  document.querySelector<HTMLElement>(".device-preview .app-scroll");
 function useHash() {
   const [path, set] = useState(location.hash.slice(1) || "/");
   useEffect(() => {
@@ -61,7 +62,7 @@ function App() {
   async function save(next: State) {
     try {
       await repository.save(next);
-      set(next);
+      set(await repository.load());
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Не удалось сохранить");
@@ -82,6 +83,9 @@ function App() {
         <p role={error ? "alert" : "status"}>
           {error || "Готовим путешествие…"}
         </p>
+        {error && (
+          <Action onClick={() => location.reload()}>Повторить загрузку</Action>
+        )}
       </div>
     );
   const favorite = (id: string) =>
