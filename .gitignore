@@ -1,0 +1,11 @@
+# Only application code and deployment documentation belong in this repository.
+/*
+!/.gitignore
+!/README.md
+!/render.yaml
+!/app/
+**/node_modules/
+**/dist/
+**/.DS_Store
+**/.env*
+!**/.env.example

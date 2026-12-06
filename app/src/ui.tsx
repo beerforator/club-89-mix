@@ -1,0 +1,228 @@
+import { useEffect, useRef, type ReactNode } from "react";
+import {
+  Icon24ChevronRight,
+  Icon24Cancel,
+  Icon24LikeOutline,
+  Icon24Like,
+  Icon28HomeOutline,
+  Icon28PlaneOutline,
+  Icon28FlashOutline,
+  Icon28UserOutline,
+  Icon24Search,
+  Icon24Filter,
+  Icon24CameraOutline,
+  Icon24ArrowLeftOutline,
+  Icon24Add,
+  Icon24Settings,
+} from "@vkontakte/icons";
+export const icons = {
+  home: Icon28HomeOutline,
+  places: Icon28PlaneOutline,
+  routes: Icon28FlashOutline,
+  profile: Icon28UserOutline,
+  heart: Icon24LikeOutline,
+  heartFilled: Icon24Like,
+  arrow: Icon24ChevronRight,
+  close: Icon24Cancel,
+  search: Icon24Search,
+  filter: Icon24Filter,
+  camera: Icon24CameraOutline,
+  back: Icon24ArrowLeftOutline,
+  plus: Icon24Add,
+  settings: Icon24Settings,
+};
+export function Icon({
+  name,
+  className = "",
+}: {
+  name: keyof typeof icons;
+  className?: string;
+}) {
+  const Component = icons[name];
+  return (
+    <span aria-hidden="true" className={"icon " + className}>
+      <Component />
+    </span>
+  );
+}
+export const go = (path: string) => {
+  location.hash = path;
+};
+export function Action({
+  children,
+  onClick,
+  secondary = false,
+  disabled = false,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  secondary?: boolean;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      className={secondary ? "secondary" : "primary"}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+export function Photo({
+  image,
+  name,
+  large = false,
+}: {
+  image: string;
+  name: string;
+  large?: boolean;
+}) {
+  return image ? (
+    <img
+      className={"photo" + (large ? " large" : "")}
+      src={image}
+      alt={name}
+      loading={large ? "eager" : "lazy"}
+    />
+  ) : (
+    <div
+      className={"photo no-photo" + (large ? " large" : "")}
+      aria-label="Фотография пока не передана"
+    >
+      <Icon name="camera" />
+      <span>Здесь будет фото</span>
+    </div>
+  );
+}
+export function Title({ title, sub }: { title: string; sub?: string }) {
+  return (
+    <div className="page-title">
+      <h1>{title}</h1>
+      {sub && <p>{sub}</p>}
+    </div>
+  );
+}
+export function Section({
+  title,
+  link,
+  label = "Все",
+}: {
+  title: string;
+  link?: string;
+  label?: string;
+}) {
+  return (
+    <div className="section-title">
+      <h2>{title}</h2>
+      {link && (
+        <a href={"#" + link}>
+          {label}
+          <Icon name="arrow" />
+        </a>
+      )}
+    </div>
+  );
+}
+export function Empty({
+  title,
+  children,
+  action,
+}: {
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="empty">
+      <Icon name="places" />
+      <h3>{title}</h3>
+      {children && <p>{children}</p>}
+      {action}
+    </div>
+  );
+}
+export function RegionProgress({ count }: { count: number }) {
+  return (
+    <section
+      className="region-progress"
+      aria-label={`Посещено регионов: ${count} из 89`}
+    >
+      <p>Количество посещённых регионов:</p>
+      <div className="region-track">
+        <span
+          className="region-fill"
+          style={{ width: Math.max(count ? 12 : 0, (count / 89) * 100) + "%" }}
+        />
+        <span className="region-count">{count}</span>
+        <b>89</b>
+      </div>
+    </section>
+  );
+}
+export function Sheet({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const d = ref.current!;
+    const prev = document.activeElement as HTMLElement | null;
+    d.showModal();
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = old;
+      d.close();
+      prev?.focus();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        closeRef.current();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) {
+          const r = ref.current!.getBoundingClientRect();
+          if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right)
+            onClose();
+        }
+      }}
+    >
+      <div className="sheet-handle" />
+      <button
+        className="icon-button sheet-close"
+        aria-label="Закрыть"
+        onClick={onClose}
+      >
+        <Icon name="close" />
+      </button>
+      <h2>{title}</h2>
+      {children}
+    </dialog>
+  );
+}
+
+export function plural(n: number, forms: [string, string, string]) {
+  const x = Math.abs(n) % 100,
+    y = x % 10;
+  return x >= 11 && x <= 19
+    ? forms[2]
+    : y === 1
+      ? forms[0]
+      : y >= 2 && y <= 4
+        ? forms[1]
+        : forms[2];
+}

@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: club-89-mix
+    runtime: static
+    branch: main
+    rootDir: app
+    buildCommand: npm ci --include=dev && npm test && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
