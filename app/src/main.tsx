@@ -1,3 +1,4 @@
+import { CityMaterialScreen } from "./features/city-materials";
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { addCheckin, emptyProfile, stats, type State } from "./domain";
@@ -124,6 +125,8 @@ function App() {
     );
   else if (base.startsWith("/route/"))
     content = <RouteDetail key={base} id={base.slice(7)} {...props} />;
+  else if (base.startsWith("/material/"))
+    content = <CityMaterialScreen id={base.slice(10)} s={s} />;
   else if (base === "/saved") content = <Saved {...props} />;
   else if (base === "/profile") content = <ProfileScreen s={s} />;
   else if (base === "/history") content = <History s={s} />;
@@ -222,7 +225,9 @@ function App() {
     );
   const section = base.startsWith("/route")
     ? "/routes"
-    : base.startsWith("/place") || base.startsWith("/city")
+    : base.startsWith("/place") ||
+        base.startsWith("/city") ||
+        base.startsWith("/material")
       ? "/places"
       : base === "/"
         ? "/"

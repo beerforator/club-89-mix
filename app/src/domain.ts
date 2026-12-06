@@ -1,3 +1,4 @@
+import { findRegion } from "./regions";
 export type Place = {
   id: string;
   name: string;
@@ -131,6 +132,8 @@ export function validateProfile(
     errors.phone = p.citizen
       ? "Нужен номер +7 и 10 цифр"
       : "Проверьте номер телефона";
+  if (enabled("region") && p.region.trim() && !findRegion(p.region))
+    errors.region = "Выберите регион из списка";
   if (p.citizen) {
     if (enabled("region") && !p.region) errors.region = "Выберите регион";
     if (enabled("inn") && !validInn(p.inn))

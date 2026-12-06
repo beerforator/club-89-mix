@@ -1,3 +1,4 @@
+import { CityMaterials } from "./city-materials";
 import { useState } from "react";
 import { cities } from "../data";
 import { stats, type State, type Place, type Route } from "../domain";
@@ -261,6 +262,7 @@ function useFilters(kind: string) {
               status: "all",
               source: "",
               category: "",
+              region: "",
             }
           : {}),
       };
@@ -293,7 +295,9 @@ export function Catalog({
     [sheet, show] = useState(false),
     isPlaces = kind === "places";
   const list = isPlaces ? filterPlaces(s, f) : filterRoutes(s, f),
-    filterCount = [f.city, f.category, f.source].filter(Boolean).length;
+    filterCount = [f.region, f.city, f.category, f.source].filter(
+      Boolean,
+    ).length;
   return (
     <>
       <Title
@@ -352,7 +356,9 @@ export function Catalog({
       {filterCount > 0 && (
         <div className="filter-summary">
           <span>
-            {[f.city, f.category, f.source].filter(Boolean).join(" · ")}
+            {[f.region, f.city, f.category, f.source]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
           <button
             onClick={() => set({ ...f, city: "", category: "", source: "" })}
@@ -389,6 +395,26 @@ export function Catalog({
         <Sheet title="Подобрать путешествие" onClose={() => show(false)}>
           <div className="form">
             <label>
+              Регион
+              <select
+                value={f.region}
+                onChange={(e) =>
+                  set({ ...f, region: e.target.value, city: "" })
+                }
+              >
+                <option value="">Все регионы</option>
+                {[
+                  ...new Set(
+                    s.places.filter((p) => p.published).map((p) => p.region),
+                  ),
+                ]
+                  .sort((a, b) => a.localeCompare(b, "ru"))
+                  .map((region) => (
+                    <option key={region}>{region}</option>
+                  ))}
+              </select>
+            </label>
+            <label>
               Город
               <select
                 value={f.city}
@@ -397,7 +423,12 @@ export function Catalog({
                 <option value="">Все города</option>
                 {[
                   ...new Set(
-                    s.places.filter((p) => p.published).map((p) => p.city),
+                    s.places
+                      .filter(
+                        (p) =>
+                          p.published && (!f.region || p.region === f.region),
+                      )
+                      .map((p) => p.city),
                   ),
                 ]
                   .sort()
@@ -480,7 +511,7 @@ export function City({
     <>
       <div className="detail-cover">
         <Photo image={c.image} name={c.name} large />
-        <span className="tag">Молодёжные столицы</span>
+        <span className="tag">Молодёжная столица · {c.year}</span>
       </div>
       <Title title={c.name} sub={c.region} />
       <p className="lead">{c.subtitle}</p>
@@ -511,6 +542,7 @@ export function City({
           <PlaceCard key={p.id} p={p} s={s} favorite={favorite} />
         ))}
       </div>
+      <CityMaterials city={c.name} />
       <details className="source-note">
         <summary>О подборке</summary>
         <p>

@@ -1,3 +1,5 @@
+import { RegionSelect } from "./region-select";
+import { findRegion } from "../regions";
 import { CheckinPhoto } from "./checkin-photo";
 import { useState } from "react";
 import { cities } from "../data";
@@ -86,7 +88,8 @@ export function Registration({
           e.preventDefault();
           const es = validateProfile(p, disabled);
           err(es);
-          if (!Object.keys(es).length) onSave(p);
+          if (!Object.keys(es).length)
+            onSave({ ...p, region: findRegion(p.region)?.name || p.region });
         }}
       >
         <label>
@@ -124,18 +127,28 @@ export function Registration({
               !disabled.includes(k) &&
               (p.citizen || !["inn", "snils"].includes(k)),
           )
-          .map(([key, label, type]) => (
-            <label key={key}>
-              {label}
-              <input
-                type={type}
-                value={String(p[key])}
-                onChange={(e) => update(key, e.target.value)}
-                aria-invalid={!!errors[key]}
+          .map(([key, label, type]) =>
+            key === "region" ? (
+              <RegionSelect
+                key={key}
+                value={p.region}
+                onChange={(value) => update("region", value)}
+                required={p.citizen}
+                error={errors.region}
               />
-              {errors[key] && <small className="error">{errors[key]}</small>}
-            </label>
-          ))}
+            ) : (
+              <label key={key}>
+                {label}
+                <input
+                  type={type}
+                  value={String(p[key])}
+                  onChange={(e) => update(key, e.target.value)}
+                  aria-invalid={!!errors[key]}
+                />
+                {errors[key] && <small className="error">{errors[key]}</small>}
+              </label>
+            ),
+          )}
         <label className="check">
           <input
             type="checkbox"

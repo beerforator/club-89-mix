@@ -2,6 +2,7 @@ import type { Place, Route, State } from "./domain";
 export type Filters = {
   query: string;
   city: string;
+  region: string;
   category: string;
   source: string;
   status: string;
@@ -9,6 +10,7 @@ export type Filters = {
 export const emptyFilters: Filters = {
   query: "",
   city: "",
+  region: "",
   category: "",
   source: "",
   status: "all",
@@ -28,6 +30,7 @@ export function filterPlaces(s: State, f: Filters): Place[] {
     (p) =>
       p.published &&
       (!f.city || p.city === f.city) &&
+      (!f.region || p.region === f.region) &&
       (!f.category || p.category === f.category) &&
       (!f.source || p.source === f.source) &&
       (f.status === "all" ||
@@ -45,6 +48,10 @@ export function filterRoutes(s: State, f: Filters): Route[] {
         s.places.some((p) => p.id === id && p.published),
       ) &&
       (!f.city || r.city === f.city) &&
+      (!f.region ||
+        r.places.some(
+          (id) => s.places.find((p) => p.id === id)?.region === f.region,
+        )) &&
       (!f.source ||
         r.places.some(
           (id) => s.places.find((p) => p.id === id)?.source === f.source,
