@@ -111,11 +111,6 @@ button:hover {
   outline: 3px solid var(--cyan);
   outline-offset: 4px;
 }
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline-offset: 1px;
-}
 .icon {
   display: inline-flex;
   flex-shrink: 0;
@@ -751,6 +746,14 @@ footer a {
 .search .icon {
   color: #d4d5ce;
 }
+.search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--cyan);
+}
+/* The whole rounded search field owns focus, including its icon. */
+.search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
 .search input {
   background: none;
   border: 0;
@@ -759,7 +762,7 @@ footer a {
   min-width: 0;
   box-shadow: none;
   height: 46px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .filter-button {
   flex-shrink: 0;
@@ -1272,20 +1275,60 @@ select {
   border-radius: 10px;
   min-width: 0;
   max-width: 100%;
+  font-size: 16px;
+  line-height: 1.4;
 }
-input::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: #c2c5b9;
+  opacity: 1;
+}
+/* Keep focus within the control: no clipped rings or layout movement. */
+input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--cyan);
+}
+.search input:not([type="checkbox"]):not([type="radio"]):focus-visible {
+  box-shadow: none;
+}
+input:disabled,
+textarea:disabled,
+select:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+select {
+  text-overflow: ellipsis;
+}
+input[type="date"] {
+  display: block;
+  text-align: left;
+}
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.3em;
 }
 textarea {
   min-height: 100px;
   resize: vertical;
 }
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="radio"] {
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
   width: 20px;
   height: 20px;
   min-height: 20px;
   flex-shrink: 0;
   accent-color: var(--accent);
+}
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
 }
 input[type="file"] {
   font-size: 12px;
@@ -1327,7 +1370,7 @@ input::file-selector-button {
 }
 .two-cols {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 .info {
