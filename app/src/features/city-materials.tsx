@@ -26,7 +26,7 @@ export function CityMaterials({ city }: { city: string }) {
           <div className="material-pending" key={m.id}>
             <h3>{m.title}</h3>
             <p>
-              Документ пока не добавлен. Сейчас можно прочитать подборку выше.
+              Документ пока не добавлен.
             </p>
           </div>
         ),

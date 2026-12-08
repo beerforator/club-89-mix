@@ -1,0 +1,86 @@
+[
+  {
+    "file": "sea.webp",
+    "source_archive": "Турклуб ЯНАО 89 - Доп.Фичи (Copy).fig",
+    "source_image_hash": "5d5461d70f679fdd10eaeb18a8f74eefc102754a",
+    "source_index": 77,
+    "source_sha256": "f561cededd9ac214162a8411be4743bb8d5eda5db0fa7f61047e48f22564d83c",
+    "usage": "Тематическая фотообложка демо; не снимок конкретного объекта",
+    "size": [
+      960,
+      640
+    ]
+  },
+  {
+    "file": "blossom.webp",
+    "source_archive": "Турклуб ЯНАО 89 - Доп.Фичи (Copy).fig",
+    "source_image_hash": "26646677181f7c4230ccf34f78db88f948d3649d",
+    "source_index": 94,
+    "source_sha256": "16f267d90e07c6257095cb085627e01f001db8f6da5df0a7a9bd71a315a6ecb3",
+    "usage": "Тематическая фотообложка демо; не снимок конкретного объекта",
+    "size": [
+      960,
+      636
+    ]
+  },
+  {
+    "file": "hills.webp",
+    "source_archive": "Турклуб ЯНАО 89 - Доп.Фичи (Copy).fig",
+    "source_image_hash": "976bec44f6423af274f9cb6621b424675b050878",
+    "source_index": 95,
+    "source_sha256": "e3a4fc26913a5d6ef286f2a93348de3bf98e709af8438edae40f4d3efb38cc9f",
+    "usage": "Тематическая фотообложка демо; не снимок конкретного объекта",
+    "size": [
+      960,
+      640
+    ]
+  },
+  {
+    "file": "mountains.webp",
+    "source_archive": "Турклуб ЯНАО 89 - Доп.Фичи (Copy).fig",
+    "source_image_hash": "a8296ee8e545ee6a1a03e9cbc65bfa95ac57537a",
+    "source_index": 100,
+    "source_sha256": "b3c6bd3eb4af8065cc49dd5998d5775041432b4c71907a240915de688c8e5f00",
+    "usage": "Тематическая фотообложка демо; не снимок конкретного объекта",
+    "size": [
+      578,
+      384
+    ]
+  },
+  {
+    "file": "volcano.webp",
+    "source_archive": "Турклуб ЯНАО 89 - Доп.Фичи (Copy).fig",
+    "source_image_hash": "65c1286353d78fe0125461c3943a9cc96a310c64",
+    "source_index": 105,
+    "source_sha256": "463b4af6df5408551cb5d82a4b4bd714a984f2af6cfaf0a9ac52911a68935f45",
+    "usage": "Тематическая фотообложка демо; не снимок конкретного объекта",
+    "size": [
+      960,
+      640
+    ]
+  },
+  {
+    "file": "rocks.webp",
+    "source_archive": "Турклуб ЯНАО 89 - Доп.Фичи (Copy).fig",
+    "source_image_hash": "e848baac034637472aab2a7f5e6a90f1e25bfbf7",
+    "source_index": 114,
+    "source_sha256": "464d5d1e114b5bd7e9683ec1e0bc3e8c889f523dd5cf31300db89be82a3aa2a9",
+    "usage": "Тематическая фотообложка демо; не снимок конкретного объекта",
+    "size": [
+      927,
+      612
+    ]
+  },
+  {
+    "file": "river.webp",
+    "source_archive": "Турклуб ЯНАО 89 - Доп.Фичи (Copy).fig",
+    "source_image_hash": "e27188cc65eb1ce14e91bf99640cc5e9ac6f93bf",
+    "source_index": 115,
+    "source_sha256": "481f5ac51399fe903ef56738c805c4ee69f48651d6dd1199a6bdc5b5ba0e5eb5",
+    "usage": "Тематическая фотообложка демо; не снимок конкретного объекта",
+    "size": [
+      960,
+      641
+    ]
+  }
+]

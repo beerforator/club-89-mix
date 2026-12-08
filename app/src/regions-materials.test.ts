@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { regions, findRegion, searchRegions } from "./regions";
-import { emptyProfile, validateProfile, stats } from "./domain";
+import { emptyProfile, validateProfile } from "./domain";
 import { initialState, cities } from "./data";
 import { filterPlaces, filterRoutes, emptyFilters } from "./catalog";
 import {
@@ -48,32 +48,19 @@ describe("Region catalogue", () => {
   });
 });
 describe("City materials", () => {
-  it("provides a readable article for every city and explicitly pending PDFs", () => {
+  it("removes the retired city readings and retains pending PDFs", () => {
     expect(new Set(cityMaterials.map((m) => m.id)).size).toBe(
       cityMaterials.length,
     );
     for (const city of cities) {
       const m = materialsForCity(city.name);
-      expect(m.filter((x) => x.status === "available")).toHaveLength(1);
+      expect(m.some(x=>x.id.startsWith("city-reading-"))).toBe(false);
       expect(m.find((x) => x.kind === "pdf")?.status).toBe("pending");
     }
     expect(materialsForCity("Неизвестный город")).toEqual([]);
   });
-  it("exports original source paragraphs without affecting progress or promising audio", () => {
-    const s = initialState(),
-      before = stats(s);
-    for (const m of cityMaterials.filter((m) => m.status === "available")) {
-      const text = materialText(m);
-      expect(text).toContain(m.city);
-      expect(text).not.toContain(m.source);
-      expect(m.sections.length).toBeGreaterThan(0);
-      for (const section of m.sections) {
-        expect(text).toContain(section.text);
-        expect(
-          s.places.some((p) => p.city === m.city && p.name === section.title),
-        ).toBe(true);
-      }
-    }
-    expect(stats(s)).toEqual(before);
+  it("exports the supplied paragraphs of an independent material", () => {
+    const text=materialText({...cityMaterials[0], sections:[{title:"Заголовок",text:"Текст материала"}]});
+    expect(text).toContain("Заголовок\n\nТекст материала");
   });
 });

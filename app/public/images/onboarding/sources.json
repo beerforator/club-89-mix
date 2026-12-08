@@ -1,0 +1,30 @@
+{
+  "source": "Турклуб ЯНАО 89 - Доп.Фичи (Copy).fig",
+  "page": "5017:20846",
+  "artwork": [
+    {
+      "file": "step-1.webp",
+      "frame": "5017:25892",
+      "original": "slide-1@3x.webp",
+      "sha256": "5c52861730e7a81f1eeb302aac91b7163d7fc3abcb12d9a504739ff79db5c2d7"
+    },
+    {
+      "file": "step-2.webp",
+      "frame": "5017:26050",
+      "original": "slide-2@3x.webp",
+      "sha256": "706faa07a9b71662601ff50b1137c830fa145fd4ff36d8b765f3af0c08da46cd"
+    },
+    {
+      "file": "step-3.webp",
+      "frame": "5017:25939",
+      "original": "slide-3-base@3x.webp",
+      "sha256": "8e591b6e6d6c592163cbbd713ba00028e27065febbaa2ffc8474073ab72d4aa8"
+    },
+    {
+      "file": "step-4.webp",
+      "frame": "5017:25990",
+      "original": "slide-4@3x.webp",
+      "sha256": "6fd7fdf1e5fa44942a0f6c5af876e4a5b9f2d9e943a60f767677923a5d36eed9"
+    }
+  ]
+}

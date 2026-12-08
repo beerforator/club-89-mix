@@ -21,15 +21,17 @@ function dateLabel(date: string | null) {
       })
     : "Дата не сохранилась";
 }
-function Badge({ a, large = false }: { a: Achievement; large?: boolean }) {
+function Badge({ a, large = false, preview = false }: { a: Achievement; large?: boolean; preview?: boolean }) {
+  const image = preview ? `/images/achievements/profile/shield-${a.target}.svg` : a.image;
   return (
     <span
       className={`achievement-art ${large ? "large" : ""} ${a.earned ? "earned" : "locked"}`}
     >
-      <img src={a.image} alt="" width="111" height="111" />
+      <img src={image} alt="" width="111" height="111" />
+      {!a.earned && a.current>0 && <img className="achievement-color" style={{clipPath:`inset(${100-100*a.current/a.target}% 0 0)`}} src={image} alt=""/>}
       {a.earned && (
         <span className="achievement-check" aria-label="Получено">
-          ✓
+          {preview ? <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="m3 10 4.5 4.5L17 5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg> : "✓"}
         </span>
       )}
     </span>
@@ -38,7 +40,9 @@ function Badge({ a, large = false }: { a: Achievement; large?: boolean }) {
 function AchievementGrid({
   items,
   onSelect,
+  preview = false,
 }: {
+  preview?: boolean;
   items: Achievement[];
   onSelect: (a: Achievement) => void;
 }) {
@@ -51,12 +55,12 @@ function AchievementGrid({
           onClick={() => onSelect(a)}
           aria-label={`${a.name}. ${a.earned ? "Получено" : `${a.current} из ${a.target} регионов`}`}
         >
-          <Badge a={a} />
+          <Badge a={a} preview={preview} />
           <span className="achievement-name">{a.name}</span>
-          <span className="achievement-count">
-            {a.earned ? "Получено" : `${a.current} / ${a.target}`}
-          </span>
-          {!a.earned && (
+          {!preview && <span className="achievement-count">
+            {a.earned ? "Получено" : `Ещё ${a.target-a.current} ${regionWord(a.target-a.current)}`}
+          </span>}
+          {!preview && !a.earned && (
             <progress
               value={a.current}
               max={a.target}
@@ -103,10 +107,6 @@ function AchievementDetails({
             </p>
           </>
         )}
-        <small className="muted">
-          Регион открывается после первого посещения. Дополнительные баллы за
-          награду не начисляются.
-        </small>
       </div>
       {!a.earned && (
         <Action
@@ -126,8 +126,8 @@ export function AchievementPreview({ s }: { s: State }) {
   const all = achievements(s);
   return (
     <>
-      <Section title="Мои достижения" link="/achievements" />
-      <AchievementGrid items={all.slice(0, 3)} onSelect={select} />
+      <Section title="Мои достижения" link="/achievements" label="Смотреть все" />
+      <AchievementGrid preview items={all.slice(0, 3)} onSelect={select} />
       {selected && (
         <AchievementDetails a={selected} onClose={() => select(null)} />
       )}
@@ -272,13 +272,6 @@ export function RatingScreen({ s }: { s: State }) {
           Попробуйте другое имя
         </Empty>
       )}
-      <details className="rating-rules">
-        <summary>Как считается рейтинг</summary>
-        <p>
-          Баллы за всё время, без сезонного сброса. При равной сумме участники
-          делят место: 1, 2, 2, 4. Поиск не меняет позиции.
-        </p>
-      </details>
     </>
   );
 }
@@ -286,7 +279,7 @@ export function PointsScreen({ s }: { s: State }) {
   const entries = pointEntries(s).slice().reverse();
   return (
     <>
-      <Title title="История баллов" sub="Каждое начисление и его основание" />
+      <Title title="История баллов" />
       <div className="points-total">
         <span>Всего заработано</span>
         <strong>{totalPoints(s)}</strong>
@@ -316,10 +309,6 @@ export function PointsScreen({ s }: { s: State }) {
           Подтвердите первое посещение, чтобы получить баллы
         </Empty>
       )}
-      <p className="muted progress-note">
-        За первое посещение места начисляется 25 баллов. Повторное посещение не
-        приносит дополнительных баллов.
-      </p>
     </>
   );
 }

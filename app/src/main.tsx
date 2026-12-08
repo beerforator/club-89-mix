@@ -1,3 +1,4 @@
+import {Trainer,CameraDemo} from "./features/trainer";
 import { RegionCatalog, RegionDetail, Capitals } from "./features/exploration";
 import {
   AchievementsScreen,
@@ -7,32 +8,59 @@ import {
 import { CityMaterialScreen } from "./features/city-materials";
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { addCheckin, emptyProfile, stats, type State } from "./domain";
+import { addCheckin, emptyProfile, type State } from "./domain";
 import { repository } from "./repository";
 import { platform } from "./platform";
+import { LocalDemo, allowLocalDemo } from "./local-demo";
+import { ThemeProvider } from "./theme";
+import { Home } from "./features/home";
+import { Walks } from "./features/walks";
 import { Icon, Title, Action, go } from "./ui";
 import {
-  Home,
-  Catalog,
   City,
   PlaceDetail,
   RouteDetail,
-  Saved,
 } from "./features/travel";
 import { Registration, Checkin, ProposalForm, Admin } from "./features/forms";
 import { ProfileScreen, History, Photos, Info } from "./features/profile";
 import { Onboarding } from "./features/onboarding";
 import "./style.css";
 const scrollPositions = new Map<string, number>();
+const focusPositions = new Map<string, string>();
+const focusKey = (element: Element) => element.hasAttribute("data-focus-id")
+  ? "id|" + element.getAttribute("data-focus-id")
+  : [element.tagName, element.getAttribute("href"), element.getAttribute("aria-label"), element.textContent].join("|");
+function readPath() {
+  const path = location.hash.slice(1) || "/";
+  if (/^\/material\/city-reading-[0-4]\/?$/.test(path.split("?")[0])) {
+    history.replaceState(history.state, "", "#/");
+    return "/";
+  }
+  if (path.split("?")[0] === "/places") {
+    const next = "/regions" + (path.includes("?") ? "?" + path.split("?")[1] : "");
+    history.replaceState(history.state, "", "#" + next);
+    return next;
+  }
+  if (path.split("?")[0] === "/saved") {
+    history.replaceState(history.state, "", "#/regions");
+    return "/regions";
+  }
+  return path;
+}
 const appScroller = () =>
   document.querySelector<HTMLElement>(".device-preview .app-scroll");
 function useHash() {
-  const [path, set] = useState(location.hash.slice(1) || "/");
+  const [path, set] = useState(readPath);
   useEffect(() => {
-    let current = location.hash.slice(1) || "/";
+    let current = readPath();
     const fn = () => {
       scrollPositions.set(current, appScroller()?.scrollTop ?? window.scrollY);
-      const next = location.hash.slice(1) || "/";
+      if (document.activeElement) focusPositions.set(current, focusKey(document.activeElement));
+      const next = readPath();
+      if (next === "/regions?reset=1" && !history.state?.k89Catalog) {
+        scrollPositions.delete(next);
+        focusPositions.delete(next);
+      }
       current = next;
       set(next);
     };
@@ -40,6 +68,9 @@ function useHash() {
     return () => removeEventListener("hashchange", fn);
   }, []);
   useLayoutEffect(() => {
+    const key = focusPositions.get(path);
+    const target = key && Array.from(document.querySelectorAll<HTMLElement>("a, button, input, select, textarea, summary")).find((element) => focusKey(element) === key);
+    if (target) target.focus({ preventScroll: true });
     const top = scrollPositions.get(path) || 0;
     const scroller = appScroller();
     if (scroller) scroller.scrollTo(0, top);
@@ -48,6 +79,7 @@ function useHash() {
   return path;
 }
 function App() {
+  const [demo] = useState(() => import.meta.env.DEV && new URLSearchParams(location.search).get("demo") !== "off" && allowLocalDemo(true, platform.kind, location.hostname) ? new LocalDemo() : null);
   const [s, set] = useState<State | null>(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -57,7 +89,11 @@ function App() {
   useEffect(() => {
     repository
       .load()
-      .then(set)
+      .then((loaded) => { if (!demo?.active) {
+        const next=demo ? demo.start(loaded,location.search):loaded;
+        if(demo && !loaded.onboarded){try{if(!localStorage.getItem("k89-demo-intro-v1"))showIntro(true)}catch{showIntro(true)}}
+        set(next);
+      } })
       .catch((e) => setError(e.message));
     platform.init().catch((e) => setError("VK Bridge: " + e.message));
   }, []);
@@ -68,8 +104,15 @@ function App() {
   }, [notice]);
   async function save(next: State) {
     try {
+      if (demo) {
+        if(!demo.active && s) demo.select(s.profile?"participant":"guest",s);
+        set(demo.write(next));
+        setError("");
+        return;
+      }
       await repository.save(next);
-      set(await repository.load());
+      const loaded = await repository.load();
+      set(loaded);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Не удалось сохранить");
@@ -105,23 +148,17 @@ function App() {
       }),
     );
   const props = { s, save: (n: State) => safely(() => save(n)), favorite };
+  const role=demo?.mode ?? (s.profile?(s.checkins.length?"filled":"blank"):"guest");
+  const trainer=import.meta.env.DEV && demo && <Trainer mode={role} intro={()=>showIntro(true)} select={mode=>{set(demo.select(mode,s));if(mode==="foreign")go("/profile");showIntro(false);setError("");setNotice("");scrollPositions.clear();focusPositions.clear()}}/>;
   let content: React.ReactNode;
   if (base === "/") content = <Home {...props} />;
-  else if (base === "/regions") content = <RegionCatalog s={s} />;
+  else if (base === "/regions") content = <RegionCatalog key={path} path={path} s={s} favorite={favorite} />;
   else if (base.startsWith("/region/"))
     content = (
       <RegionDetail key={base} code={base.slice(8)} s={s} favorite={favorite} />
     );
   else if (base === "/capitals") content = <Capitals s={s} />;
-  else if (base === "/places" || base === "/routes")
-    content = (
-      <Catalog
-        key={path}
-        s={s}
-        favorite={favorite}
-        kind={base === "/places" ? "places" : "routes"}
-      />
-    );
+  else if (base === "/routes") content = <Walks {...props} />;
   else if (base.startsWith("/city/"))
     content = (
       <City
@@ -133,14 +170,13 @@ function App() {
     );
   else if (base.startsWith("/place/"))
     content = (
-      <PlaceDetail key={base} id={base.slice(7)} s={s} favorite={favorite} />
+      <PlaceDetail cameraDemo={!!demo} key={base} id={base.slice(7)} s={s} favorite={favorite} />
     );
   else if (base.startsWith("/route/"))
     content = <RouteDetail key={base} id={base.slice(7)} {...props} />;
   else if (base.startsWith("/material/"))
     content = <CityMaterialScreen id={base.slice(10)} s={s} />;
-  else if (base === "/saved") content = <Saved {...props} />;
-  else if (base === "/profile") content = <ProfileScreen s={s} />;
+  else if (base === "/profile") content = <ProfileScreen s={s}/>;
   else if (base === "/achievements") content = <AchievementsScreen s={s} />;
   else if (base === "/rating") content = <RatingScreen s={s} />;
   else if (base === "/points") content = <PointsScreen s={s} />;
@@ -154,10 +190,10 @@ function App() {
         }
       />
     );
-  else if (base === "/info") content = <Info onIntro={() => showIntro(true)} />;
+  else if (base === "/info") content = <Info/>;
   else if (base === "/register")
     content = (
-      <Registration
+      <>{trainer}<Registration key={role} demo={!!demo}
         initial={s.profile || emptyProfile}
         disabled={s.disabledFields}
         onSave={(p) =>
@@ -169,10 +205,11 @@ function App() {
           })
         }
       />
+      </>
     );
   else if (base.startsWith("/checkin/")) {
     const p = s.places.find((p) => p.id === base.slice(9));
-    content = p ? (
+    content = !p || !p.published ? <Title title="Место недоступно"/> : !s.profile ? <Action onClick={()=>go("/register?next="+encodeURIComponent(base))}>Заполнить анкету</Action> : demo ? <CameraDemo/> : (
       <Checkin
         key={p.id}
         place={p}
@@ -185,12 +222,10 @@ function App() {
           })
         }
       />
-    ) : (
-      <Title title="Место не найдено" />
     );
   } else if (base === "/propose")
     content = s.profile ? (
-      <ProposalForm
+      <ProposalForm demo={!!demo}
         onSave={(v) =>
           void safely(async () => {
             await save({
@@ -249,19 +284,22 @@ function App() {
       : base === "/"
         ? "/"
         : "/profile";
-  return (
+  const onboarding=!s.onboarded||intro;
+  return (<><aside className="trainer-outside">{trainer}</aside>
     <div
+      data-screen={onboarding?"/onboarding":base}
       className={
         "app-frame" + (platform.kind === "local" ? " device-preview" : "")
       }
     >
+      <div className="theme-surface">
       <div className="app-scroll">
         <header className="app-header">
-          {base === "/" ? (
+          {onboarding || base === "/" ? (
             <a href="#/" aria-label="Клуб 89 — главная">
               <img
                 className="brand"
-                src="/images/figma/club89-logo.webp"
+                src={onboarding?"/images/onboarding/logo.webp":"/images/figma/club89-logo.webp"}
                 alt="Клуб 89"
               />
             </a>
@@ -277,27 +315,15 @@ function App() {
               Назад
             </button>
           )}
-          <a
-            className="header-favorite icon-button"
-            href="#/saved"
-            aria-label="Сохранённое"
-          >
-            <Icon name="heart" />
-            {s.favorites.length > 0 && (
-              <span className="counter">{s.favorites.length}</span>
-            )}
-          </a>
         </header>
         <main id="main-content" className="content">
-          {content}
+          {onboarding ? <Onboarding onClose={()=>void safely(async()=>{
+            if(demo){try{localStorage.setItem("k89-demo-intro-v1","1")}catch{/* optional */}}
+            if(!s.onboarded) await save({...s,onboarded:true});showIntro(false);
+          })}/> : content}
         </main>
-        <footer>
-          Клуб 89 · {stats(s).points} баллов
-          <br />
-          <a href="#/info">О приложении</a>
-        </footer>
       </div>
-      <nav className="bottom-nav" aria-label="Основная навигация">
+      {!onboarding && !(demo && base.startsWith("/checkin/")) && <nav className="bottom-nav" aria-label="Основная навигация">
         {[
           ["/", "home", "Главная"],
           ["/regions", "places", "Регионы"],
@@ -314,7 +340,7 @@ function App() {
             <span>{label}</span>
           </a>
         ))}
-      </nav>
+      </nav>}
       {notice && (
         <div className="toast" role="status">
           {notice}
@@ -332,21 +358,12 @@ function App() {
           </button>
         </div>
       )}
-      {(!s.onboarded || intro) && (
-        <Onboarding
-          onClose={() =>
-            void safely(async () => {
-              if (!s.onboarded) await save({ ...s, onboarded: true });
-              showIntro(false);
-            })
-          }
-        />
-      )}
-    </div>
+      </div>
+    </div></>
   );
 }
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <ThemeProvider><App /></ThemeProvider>
   </React.StrictMode>,
 );

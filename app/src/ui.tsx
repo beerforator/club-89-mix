@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Icon24ChevronRight,
   Icon24Cancel,
@@ -14,6 +14,8 @@ import {
   Icon24ArrowLeftOutline,
   Icon24Add,
   Icon24Settings,
+  Icon24SunOutline,
+  Icon24Moon,
 } from "@vkontakte/icons";
 export const icons = {
   home: Icon28HomeOutline,
@@ -30,6 +32,8 @@ export const icons = {
   back: Icon24ArrowLeftOutline,
   plus: Icon24Add,
   settings: Icon24Settings,
+  sun: Icon24SunOutline,
+  moon: Icon24Moon,
 };
 export function Icon({
   name,
@@ -46,6 +50,13 @@ export function Icon({
   );
 }
 export const go = (path: string) => {
+  if (history.state?.club89Sheet) {
+    const { club89Sheet: _sheet, ...state } = history.state;
+    // A destination opened from a sheet replaces its temporary history entry.
+    history.replaceState(state, "", "#" + path);
+    dispatchEvent(new HashChangeEvent("hashchange"));
+    return;
+  }
   location.hash = path;
 };
 export function Action({
@@ -78,10 +89,12 @@ export function Photo({
   name: string;
   large?: boolean;
 }) {
-  return image ? (
+  const [failed, fail] = useState("");
+  return image && failed !== image ? (
     <img
       className={"photo" + (large ? " large" : "")}
       src={image}
+      onError={() => fail(image)}
       alt={name}
       loading={large ? "eager" : "lazy"}
     />
@@ -91,7 +104,7 @@ export function Photo({
       aria-label="Фотография пока не передана"
     >
       <Icon name="camera" />
-      <span>Здесь будет фото</span>
+      <span>Нет фотографии</span>
     </div>
   );
 }
@@ -150,11 +163,11 @@ export function RegionProgress({ count }: { count: number }) {
     >
       <p>Количество посещённых регионов:</p>
       <div className="region-track">
-        <span
-          className="region-fill"
-          style={{ width: Math.max(count ? 12 : 0, (count / 89) * 100) + "%" }}
-        />
-        <span className="region-count">{count}</span>
+        <div className="region-lane">
+          <div className="region-fill" style={{width: Math.max(0, Math.min(100, count * 100 / 89)) + "%"}}>
+            <span className="region-count">{count}</span>
+          </div>
+        </div>
         <b>89</b>
       </div>
     </section>
@@ -167,18 +180,35 @@ export function Sheet({
 }: {
   title: string;
   onClose: () => void;
-  children: ReactNode;
+  children: ReactNode | ((close: () => void) => ReactNode);
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef(onClose);
+  const navigation = useRef<{ marker: string; generation: number; popped: boolean; requested: boolean } | null>(null);
   closeRef.current = onClose;
+  const dismiss = () => {
+    const nav = navigation.current;
+    if (nav && !nav.popped && history.state?.club89Sheet === nav.marker) {
+      if (!nav.requested) { nav.requested = true; history.back(); }
+    } else closeRef.current();
+  };
   useEffect(() => {
     const d = ref.current!;
     const prev = document.activeElement as HTMLElement | null;
     d.showModal();
     const old = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    const nav = navigation.current ||= { marker: crypto.randomUUID(), generation: 0, popped: false, requested: false };
+    const generation = ++nav.generation;
+    if (generation === 1) history.pushState({ ...history.state, club89Sheet: nav.marker }, "");
+    const back = () => { nav.popped = true; closeRef.current(); };
+    addEventListener("popstate", back);
     return () => {
+      removeEventListener("popstate", back);
+      // StrictMode immediately reopens the same effect; retain its one entry.
+      queueMicrotask(() => {
+        if (nav.generation === generation && !nav.popped && history.state?.club89Sheet === nav.marker) history.back();
+      });
       document.body.style.overflow = old;
       d.close();
       prev?.focus();
@@ -191,13 +221,13 @@ export function Sheet({
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
-        closeRef.current();
+        dismiss();
       }}
       onClick={(e) => {
         if (e.target === ref.current) {
           const r = ref.current!.getBoundingClientRect();
           if (e.clientY < r.top || e.clientX < r.left || e.clientX > r.right)
-            onClose();
+            dismiss();
         }
       }}
     >
@@ -205,12 +235,12 @@ export function Sheet({
       <button
         className="icon-button sheet-close"
         aria-label="Закрыть"
-        onClick={onClose}
+        onClick={dismiss}
       >
         <Icon name="close" />
       </button>
       <h2>{title}</h2>
-      {children}
+      {typeof children === "function" ? children(dismiss) : children}
     </dialog>
   );
 }

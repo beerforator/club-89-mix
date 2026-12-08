@@ -16,10 +16,12 @@ import { platform } from "../platform";
 import { csvCell, download } from "../repository";
 import { Action } from "../ui";
 export function Registration({
+  demo=false,
   initial,
   disabled,
   onSave,
 }: {
+  demo?:boolean;
   initial: Profile;
   disabled: string[];
   onSave: (p: Profile) => void;
@@ -49,19 +51,6 @@ export function Registration({
         <Action
           secondary
           onClick={() =>
-            platform
-              .user()
-              .then((u) => set({ ...p, ...u }))
-              .catch((e) => err({ form: e.message }))
-          }
-        >
-          {platform.kind === "local"
-            ? "Подставить имя"
-            : "Подставить имя из VK"}
-        </Action>
-        <Action
-          secondary
-          onClick={() =>
             set({
               ...emptyProfile,
               firstName: "Алексей",
@@ -72,11 +61,11 @@ export function Registration({
               email: "test@example.com",
               inn: "500100732259",
               snils: "11223344595",
-              consent: true,
+              consent: p.consent,
             })
           }
         >
-          Заполнить пример
+          Заполнить демоданные
         </Action>
       </div>
       <form
@@ -84,6 +73,7 @@ export function Registration({
         onSubmit={(e) => {
           e.preventDefault();
           const es = validateProfile(p, disabled);
+          if(demo) delete es.consent;
           err(es);
           if (!Object.keys(es).length)
             onSave({ ...p, region: findRegion(p.region)?.name || p.region });
@@ -146,14 +136,14 @@ export function Registration({
               </label>
             ),
           )}
-        <label className="check">
+        {!demo && <label className="check">
           <input
             type="checkbox"
             checked={p.consent}
             onChange={(e) => update("consent", e.target.checked)}
           />
           Сохранить данные анкеты на этом устройстве.
-        </label>
+        </label>}
         {errors.consent && <small className="error">{errors.consent}</small>}
         {errors.form && <p className="error">{errors.form}</p>}
         <button className="primary" type="submit">
@@ -293,7 +283,9 @@ export function Checkin({
 }
 export function ProposalForm({
   onSave,
+  demo = false,
 }: {
+  demo?: boolean;
   onSave: (
     v: Omit<State["proposals"][number], "id" | "status" | "reason">,
   ) => void;
@@ -310,6 +302,7 @@ export function ProposalForm({
         className="paper form"
         onSubmit={(e) => {
           e.preventDefault();
+          if (demo) return;
           const d = new FormData(e.currentTarget);
           const lat = Number(d.get("lat")),
             lon = Number(d.get("lon"));
@@ -376,7 +369,7 @@ export function ProposalForm({
           />
         )}
         {error && <p className="error">{error}</p>}
-        <button className="primary" type="submit">
+        <button className="primary" type="submit" disabled={demo}>
           Отправить на модерацию
         </button>
       </form>
