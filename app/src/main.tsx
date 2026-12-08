@@ -79,7 +79,8 @@ function useHash() {
   return path;
 }
 function App() {
-  const [demo] = useState(() => import.meta.env.DEV && new URLSearchParams(location.search).get("demo") !== "off" && allowLocalDemo(true, platform.kind, location.hostname) ? new LocalDemo() : null);
+  const [demo] = useState(() => allowLocalDemo(import.meta.env.DEV, platform.kind, location.hostname)
+    && new URLSearchParams(location.search).get("demo") !== "off" ? new LocalDemo() : null);
   const [s, set] = useState<State | null>(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
@@ -149,7 +150,7 @@ function App() {
     );
   const props = { s, save: (n: State) => safely(() => save(n)), favorite };
   const role=demo?.mode ?? (s.profile?(s.checkins.length?"filled":"blank"):"guest");
-  const trainer=import.meta.env.DEV && demo && <Trainer mode={role} intro={()=>showIntro(true)} select={mode=>{set(demo.select(mode,s));if(mode==="foreign")go("/profile");showIntro(false);setError("");setNotice("");scrollPositions.clear();focusPositions.clear()}}/>;
+  const trainer=demo && <Trainer mode={role} intro={()=>showIntro(true)} select={mode=>{set(demo.select(mode,s));if(mode==="foreign")go("/profile");showIntro(false);setError("");setNotice("");scrollPositions.clear();focusPositions.clear()}}/>;
   let content: React.ReactNode;
   if (base === "/") content = <Home {...props} />;
   else if (base === "/regions") content = <RegionCatalog key={path} path={path} s={s} favorite={favorite} />;
@@ -285,7 +286,7 @@ function App() {
         ? "/"
         : "/profile";
   const onboarding=!s.onboarded||intro;
-  return (<><aside className="trainer-outside">{trainer}</aside>
+  return (
     <div
       data-screen={onboarding?"/onboarding":base}
       className={
@@ -359,7 +360,7 @@ function App() {
         </div>
       )}
       </div>
-    </div></>
+    </div>
   );
 }
 createRoot(document.getElementById("root")!).render(

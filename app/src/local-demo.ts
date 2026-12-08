@@ -3,7 +3,10 @@ import { initialState } from "./data";
 import { synchronizeProgress } from "./progress";
 export type DemoMode = "guest" | "participant" | "blank" | "foreign" | "filled";
 export const allowLocalDemo = (dev: boolean, platform: string, host: string) =>
-  dev && platform === "local" && ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host);
+  platform === "local" && (
+    host === "club-89-mix.onrender.com" ||
+    (dev && ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host))
+  );
 
 const demoProfile = () => ({
       ...emptyProfile, firstName: "Демо", lastName: "Участник", birthDate: "1995-06-15",

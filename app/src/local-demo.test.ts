@@ -3,7 +3,12 @@ import { initialState } from "./data";
 import { emptyProfile, stats } from "./domain";
 import { LocalDemo, allowLocalDemo } from "./local-demo";
 describe("M040 isolated local demonstration",()=>{
-  it("is unavailable in production, VK and outside loopback",()=>{
+  it("enables the public demo only on the designated Render site outside VK",()=>{
+    expect(allowLocalDemo(false,"local","club-89-mix.onrender.com")).toBe(true);
+    expect(allowLocalDemo(false,"vk","club-89-mix.onrender.com")).toBe(false);
+    expect(allowLocalDemo(false,"local","other.onrender.com")).toBe(false);
+  });
+  it("otherwise requires a local development server outside VK",()=>{
     expect(allowLocalDemo(true,"local","127.0.0.1")).toBe(true);
     for(const args of [[false,"local","localhost"],[true,"vk","localhost"],[true,"local","example.com"]] as const)expect(allowLocalDemo(args[0],args[1],args[2])).toBe(false);
   });

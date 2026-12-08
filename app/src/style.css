@@ -2649,8 +2649,6 @@ html { scroll-padding-block: 8px calc(90px + var(--safe-bottom)); }
 .photo-tabs { margin:0 0 16px; }
 .photo-heading { font-size:17px; }
 .achievement-art .achievement-color { position:absolute; inset:0; filter:none; opacity:1; }
-.trainer-outside { display:none; color-scheme:dark; --text:#fff; --panel:#30312c; --raised:#575852; --accent:#def080; --on-accent:#30312c; --focus:#aeebee; }
-@media(min-width:900px){ .trainer-outside:not(:empty) { display:block; position:fixed; width:min(220px,24vw); top:32px; left:calc(50% + 210px); max-height:calc(100dvh - 64px); overflow:auto; } }
 .trainer { padding:14px; display:grid; gap:6px; color:var(--text); background:var(--panel); margin:0 0 14px; border-radius:16px; }
 .trainer h2 { margin:0; font-size:18px; }
 .trainer button,.trainer a { padding:9px; border-radius:10px; background:var(--raised); color:var(--text); text-align:left; }

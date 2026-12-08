@@ -54,7 +54,8 @@ test('M066 · city, year, guide, demo settings, profile and regional score', asy
     }
     await p.getByRole('button',{name:'Участник без прогресса',exact:true}).click();await jump('/region/55');
     assert.deepEqual(await p.locator('.region-knob').evaluate(e=>[e.textContent,e.offsetWidth,e.offsetHeight,e.getBoundingClientRect().left-e.closest('[role=meter]').getBoundingClientRect().left]),['0',34,34,0]);
-    await p.setViewportSize({width:1100,height:850});await p.locator('.trainer-outside').getByRole('region',{name:'Настройки демо'}).waitFor();
+    await p.setViewportSize({width:1100,height:850});assert.equal(await p.locator('.trainer').count(),0);
+    await jump('/register');assert.equal(await p.locator('.trainer').count(),1);await p.locator('main .trainer').waitFor();
     // Add the second Omsk point only to this page's in-memory demo seed.
     await p.route('**/src/local-demo.ts*',async r=>{
       const response=await r.fetch(),src=await response.text();
