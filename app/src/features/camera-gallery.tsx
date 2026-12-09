@@ -62,15 +62,14 @@ export function CameraGallery({place, visited, onConfirm, close}:{
       try { await onConfirm(result.photo!); }
       catch { setBusy(false); setResult({message:"Не удалось сохранить фото. Повторите выбор."}); }
     }}>{visited?"Обновить фото":"Подтвердить посещение"}</Action>}
-    <Action secondary disabled={busy} onClick={()=>fileInput.current?.click()}>{result?"Выбрать другое фото":"Выбрать с устройства"}</Action>
-    <details><summary>Примеры для демо</summary>
-      {["Фото рядом с местом","Без геоданных","Далеко от места","Ошибка загрузки"].map((label,i)=>
+    <Action disabled={busy} onClick={()=>fileInput.current?.click()}>{result?"Выбрать другое фото":"Выбрать с устройства"}</Action>
+    <Action secondary onClick={close}>Вернуться к камере</Action>
+    <details open><summary>Примеры для демо</summary>
+      {["Фото рядом с местом","Без геоданных","Далеко от места"].map((label,i)=>
         <button className="secondary" disabled={busy} key={label} onClick={()=>void check(async()=>{
-          if(i===3) throw Error("Не удалось загрузить фото. Выберите другой файл.");
           checkLocation(place,i===1?undefined:i===2?{lat:place.lat>0?place.lat-1:place.lat+1,lon:place.lon}:place);
           return place.image || "/images/covers/mountains.webp";
         })}>{label}</button>)}
     </details>
-    <button className="secondary" onClick={close}>Вернуться к камере</button>
   </section>;
 }

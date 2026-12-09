@@ -156,6 +156,7 @@ export function Empty({
   );
 }
 export function RegionProgress({ count }: { count: number }) {
+  const progress = Math.max(0, Math.min(100, count * 100 / 89)) + "%";
   return (
     <section
       className="region-progress"
@@ -163,12 +164,9 @@ export function RegionProgress({ count }: { count: number }) {
     >
       <p>Количество посещённых регионов:</p>
       <div className="region-track">
-        <div className="region-lane">
-          <div className="region-fill" style={{width: Math.max(0, Math.min(100, count * 100 / 89)) + "%"}}>
-            <span className="region-count">{count}</span>
-          </div>
-        </div>
-        <b>89</b>
+        <div className="region-fill" style={{width: progress}} />
+        <span className="region-count" style={{left: `clamp(var(--marker-size) / 2, ${progress}, 100% - var(--marker-size) / 2)`}}>{count}</span>
+        {count < 81 && <b>89</b>}
       </div>
     </section>
   );

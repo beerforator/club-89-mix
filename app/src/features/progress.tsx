@@ -22,7 +22,7 @@ function dateLabel(date: string | null) {
     : "Дата не сохранилась";
 }
 function Badge({ a, large = false, preview = false }: { a: Achievement; large?: boolean; preview?: boolean }) {
-  const image = preview ? `/images/achievements/profile/shield-${a.target}.svg` : a.image;
+  const image = `/images/achievements/profile/shield-${a.target}.svg`;
   return (
     <span
       className={`achievement-art ${large ? "large" : ""} ${a.earned ? "earned" : "locked"}`}

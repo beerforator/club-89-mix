@@ -6,11 +6,11 @@ import { Icon } from "./ui";
 export type Theme = "dark" | "light";
 const KEY = "club89-theme-v1";
 export function readTheme(): Theme {
-  try { return localStorage.getItem(KEY) === "light" ? "light" : "dark"; }
-  catch { return "dark"; }
+  try { return localStorage.getItem(KEY) === "dark" ? "dark" : "light"; }
+  catch { return "light"; }
 }
 export function persistTheme(theme: Theme) { localStorage.setItem(KEY, theme); }
-const ThemeContext = createContext({ theme: "dark" as Theme, failed: false, change: (_button: HTMLButtonElement) => {} });
+const ThemeContext = createContext({ theme: "light" as Theme, failed: false, change: (_button: HTMLButtonElement) => {} });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState(readTheme);

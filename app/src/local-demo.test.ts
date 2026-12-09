@@ -28,14 +28,14 @@ describe("M040 isolated local demonstration",()=>{
 });
 
 describe("M049 filled local session", () => {
-  it("opens a repeatable six-visit sample in a new browser or after onboarding", () => {
+  it("opens a repeatable 20-region sample in a new browser or after onboarding", () => {
     for (const onboarded of [false,true]) {
       const original={...initialState(),onboarded}, before=structuredClone(original);
       const demo=new LocalDemo(), sample=demo.start(original,"");
       expect(sample.onboarded).toBe(true); expect(demo.mode).toBe("filled");
-      expect(stats(sample)).toEqual({points:150,regions:5,places:6,routes:2});
-      expect(sample.awards).toHaveLength(2); expect(sample.pointLedger).toHaveLength(6);
-      expect(new Set(sample.checkins.map(c=>c.placeId)).size).toBe(6);
+      expect(stats(sample)).toEqual({points:525,regions:20,places:21,routes:2});
+      expect(sample.awards).toHaveLength(3); expect(sample.pointLedger).toHaveLength(21);
+      expect(new Set(sample.checkins.map(c=>c.placeId)).size).toBe(21);
       expect(sample.checkins.every(c=>c.photo.startsWith("/images/") && sample.places.some(p=>p.id===c.placeId && p.published))).toBe(true);
       expect(sample.steps.r1).toBe(1); expect(sample.checkins.some(c=>c.placeId==="p1-1")).toBe(false);
       expect(new LocalDemo().start(original,"")).toEqual(sample); expect(original).toEqual(before);
@@ -57,7 +57,7 @@ it("M051 roles are isolated and the blank and foreign examples contain no progre
   const original=initialState();original.profile={...emptyProfile,firstName:"Исходная"};original.steps={r1:1};
   const before=structuredClone(original),demo=new LocalDemo();
   const sample=demo.select("filled",original);
-  expect(stats(sample).points).toBe(150);
+  expect(stats(sample).points).toBe(525);
   const blank=demo.select("blank",sample);
   expect(blank.profile?.consent).toBe(false);expect(stats(blank).points).toBe(0);
   const foreign=demo.select("foreign",blank);

@@ -93,7 +93,6 @@ function App() {
       .load()
       .then((loaded) => { if (!demo?.active) {
         const next=demo ? demo.start(loaded,location.search):loaded;
-        if(demo && !loaded.onboarded){try{if(!localStorage.getItem("k89-demo-intro-v1"))showIntro(true)}catch{showIntro(true)}}
         set(next);
       } })
       .catch((e) => setError(e.message));
@@ -328,7 +327,6 @@ function App() {
         </header>
         <main id="main-content" className="content">
           {onboarding ? <Onboarding onClose={()=>void safely(async()=>{
-            if(demo){try{localStorage.setItem("k89-demo-intro-v1","1")}catch{/* optional */}}
             if(!s.onboarded) await save({...s,onboarded:true});showIntro(false);
           })}/> : content}
         </main>

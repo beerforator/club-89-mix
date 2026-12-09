@@ -1,3 +1,4 @@
+import {useDrag} from "./drag";
 import { routeCollection } from "../exploration";
 import { useLayoutEffect, useRef, useState } from "react";
 import { cities } from "../data";
@@ -197,6 +198,12 @@ export function RouteDetail({
   const focusCurrent = useRef(false);
   const r = s.routes.find((r) => r.id === id);
   const step = r ? Math.max(0, Math.min(s.steps[r.id] || 0, r.places.length - 1)) : 0;
+  function selectStop(index:number) {
+    if (r && index !== step) void save({...s, steps:{...s.steps,[r.id]:index}});
+  }
+  const dragStop = useDrag(direction => {
+    if (r?.places.length) selectStop((step + direction + r.places.length) % r.places.length);
+  });
   const started = !!r && Object.hasOwn(s.steps, r.id);
   useLayoutEffect(() => {
     if (focusCurrent.current && started) {
@@ -239,40 +246,26 @@ export function RouteDetail({
       )}
       {started && p && (
         <section className="current-stop" ref={currentAction}>
-          <small>
-            ТОЧКА {step + 1} ИЗ {r.places.length}
-          </small>
-          <img className="stop-photo" src={placePhotos(p)[0]} alt=""/><h2>{p.name}</h2>{r.places.map(id=><h2 key={id} className="stop-size" aria-hidden="true">{s.places.find(x=>x.id===id)?.name}</h2>)}
+          <div className="stop-slider" {...dragStop}>
+            <div className="stop-slides" style={{transform:`translateX(-${step*100}%)`}}>
+              {r.places.map(id => {
+                const place = s.places.find(item => item.id === id);
+                return <div key={id} aria-hidden={id !== p.id}>{place && <img src={placePhotos(place)[0]} alt={place.name}/>}</div>;
+              })}
+            </div>
+            {r.places.length > 1 && <div className="gallery-dots">{r.places.map((id,i)=><button key={id} aria-current={step===i || undefined} aria-label={`Точка ${i+1}`} onClick={()=>selectStop(i)}><i/></button>)}</div>}
+          </div>
+          <small>ТОЧКА {step + 1} ИЗ {r.places.length}</small>
+          <h2>{p.name}</h2>
           <p>
             {isVisited(visible, p.id)
               ? "Вы уже отметили посещение этого места"
               : "Рассмотрите место поближе и сохраните впечатления"}
           </p>
-          <p className="stop-size" aria-hidden="true">Рассмотрите место поближе и сохраните впечатления</p>
           <Action onClick={() => go("/place/" + p.id)}>
             Открыть место
             <Icon name="arrow" />
           </Action>
-          <div className="step-controls">
-            <button
-              disabled={step === 0}
-              onClick={() => {
-                if (step === 1) focusCurrent.current = true;
-                void save({ ...s, steps: { ...s.steps, [r.id]: step - 1 } });
-              }}
-            >
-              Предыдущая
-            </button>
-            <button
-              disabled={step === r.places.length - 1}
-              onClick={() => {
-                if (step === r.places.length - 2) focusCurrent.current = true;
-                void save({ ...s, steps: { ...s.steps, [r.id]: step + 1 } });
-              }}
-            >
-              Следующая
-            </button>
-          </div>
         </section>
       )}
       <Section title="Точки маршрута" />

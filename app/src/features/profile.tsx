@@ -43,24 +43,6 @@ export function ProfileScreen({ s }: { s: State }) {
         <a className="metric white" href="#/points"><span>Заработано баллов</span><strong>{st.points}</strong></a>
         <a className="metric lavender" href="#/rating"><span>Место в рейтинге</span><strong>№{ownRank ?? "—"}</strong><Icon name="arrow" /></a>
       </div>
-      <AchievementPreview s={s} />
-      {s.checkins.length ? <>
-      <Section title="Мои фотографии" link="/photos" label="Смотреть все" />
-      <div className="photo-grid preview">
-        {s.checkins.slice(-3).reverse().map((c) => <a key={c.id} href={"#/photos?photo="+c.id}><img src={c.photoPreview || c.photo} alt={s.places.find((p)=>p.id===c.placeId)?.name || "Фото посещения"} /></a>)}
-        {Array.from({length:Math.max(0,3-s.checkins.length)},(_,i)=><div className="profile-photo-placeholder" key={i} aria-label="Фото посещения пока нет"><Icon name="camera" /></div>)}
-      </div>
-      </> : <>
-        <Section title="Мои фото" />
-        <div className="profile-photos-empty">
-          <div><p>У вас пока нет фото</p><small>Откройте место и нажмите «Сделать фото»</small></div>
-          <svg width="70" height="58" viewBox="0 0 70 58" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="M8 13h10c3 0 4-1 6-4l2-3c1-2 3-3 6-3h10c3 0 5 1 6 3l2 3c2 3 3 4 6 4h6a6 6 0 0 1 6 6v30a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V19a6 6 0 0 1 6-6Z"/><circle cx="36" cy="32" r="12"/><circle cx="36" cy="32" r="9"/><rect x="30" y="7" width="12" height="5" rx="2"/><circle cx="58" cy="43" r="2"/>
-          </svg>
-        </div>
-      </>}
-      <section className="profile-banner"><h2>Открывайте новые места</h2><p>Выбирайте, куда отправиться в следующую поездку.</p></section>
-      <section className="profile-vk"><span className="profile-vk-mark" aria-hidden="true">VK</span><div className="profile-vk-copy"><h2>Наша группа ВКонтакте</h2><p>Подпишитесь и следите за новостями.</p></div><a className="primary" href="https://vk.ru/tripclub89" target="_blank" rel="noopener noreferrer">Подписаться<Icon name="arrow" /></a></section>
       <Section title="Мои предложения" />
       {s.proposals.length ? (
         s.proposals.map((p) => (
@@ -85,6 +67,24 @@ export function ProfileScreen({ s }: { s: State }) {
         <Icon name="plus" />
         Предложить место
       </Action>
+      <AchievementPreview s={s} />
+      {s.checkins.length ? <>
+      <Section title="Мои фотографии" link="/photos" label="Смотреть все" />
+      <div className="photo-grid preview">
+        {s.checkins.slice(-3).reverse().map((c) => <a key={c.id} href={"#/photos?photo="+c.id}><img src={c.photoPreview || c.photo} alt={s.places.find((p)=>p.id===c.placeId)?.name || "Фото посещения"} /></a>)}
+        {Array.from({length:Math.max(0,3-s.checkins.length)},(_,i)=><div className="profile-photo-placeholder" key={i} aria-label="Фото посещения пока нет"><Icon name="camera" /></div>)}
+      </div>
+      </> : <>
+        <Section title="Мои фото" />
+        <div className="profile-photos-empty">
+          <div><p>У вас пока нет фото</p><small>Откройте место и нажмите «Сделать фото»</small></div>
+          <svg width="70" height="58" viewBox="0 0 70 58" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="M8 13h10c3 0 4-1 6-4l2-3c1-2 3-3 6-3h10c3 0 5 1 6 3l2 3c2 3 3 4 6 4h6a6 6 0 0 1 6 6v30a6 6 0 0 1-6 6H8a6 6 0 0 1-6-6V19a6 6 0 0 1 6-6Z"/><circle cx="36" cy="32" r="12"/><circle cx="36" cy="32" r="9"/><rect x="30" y="7" width="12" height="5" rx="2"/><circle cx="58" cy="43" r="2"/>
+          </svg>
+        </div>
+      </>}
+      <section className="profile-banner"><h2>Открывайте новые места</h2><p>Выбирайте, куда отправиться в следующую поездку.</p></section>
+      <section className="profile-vk"><span className="profile-vk-mark" aria-hidden="true">VK</span><div className="profile-vk-copy"><h2>Наша группа ВКонтакте</h2><p>Подпишитесь и следите за новостями.</p></div><a className="primary" href="https://vk.ru/tripclub89" target="_blank" rel="noopener noreferrer">Подписаться<Icon name="arrow" /></a></section>
       <a className="home-about" href="#/info">Узнать о приложении<Icon name="arrow"/></a>
     </div>
   );
