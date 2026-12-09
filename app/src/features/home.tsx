@@ -14,10 +14,10 @@ export function Home({ s }: { s: State }) {
   const active = filterRoutes(s, emptyFilters).find((r) => Object.hasOwn(s.steps, r.id) && routeStatus(s, r) !== "done");
   useLayoutEffect(() => { if (readings.current) readings.current.scrollLeft = readingScroll; }, []);
   return <div className="home">
-    {s.profile && <section className="home-results">
+    <section className="home-results">
       <div><span>Посещено регионов</span></div>
-      <RegionProgress count={stats(s).regions} />
-    </section>}
+      <RegionProgress count={s.profile ? stats(s).regions : 0} />
+    </section>
     <div className="home-announcements" ref={readings} {...drag} role="region" aria-label="Анонсы" tabIndex={0}
       onScroll={e=>{readingScroll=e.currentTarget.scrollLeft}}
       onKeyDown={e=>{

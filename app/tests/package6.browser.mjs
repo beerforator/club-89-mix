@@ -75,7 +75,7 @@ test("Catalogue errors, media fallback and synthetic multi-photo gallery",async(
  try{
   await p.route("**/images/figma/arkhangelskoye.webp",route=>route.abort());
   await p.goto(ordinaryStart+"#/places?query="+encodeURIComponent("Архангельское"));await finishIntro(p);await expect(p.getByRole("dialog")).toHaveCount(0);await ready(p,"/regions");
-  await expect(p.locator(".place-card .no-photo")).toHaveCount(1);await p.locator(".place-card-link").click();await ready(p,"/place/club-arkhangelskoye");await expect(p.locator(".detail-gallery .no-photo")).toHaveCount(1);await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await ready(p,"/register");await back(p,"/place/club-arkhangelskoye");
+  await expect(p.locator(".place-card .no-photo")).toHaveCount(1);await p.locator(".place-card-link").click();await ready(p,"/place/club-arkhangelskoye");await expect(p.locator(".detail-gallery .no-photo")).toHaveCount(1);await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await p.getByRole("dialog").getByRole("button",{name:"Стать участником"}).click();await ready(p,"/register");await back(p,"/place/club-arkhangelskoye");
   await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await p.getByRole("button",{name:"Заполнить демоданные",exact:true}).click();await p.getByLabel("Сохранить данные анкеты на этом устройстве.").check();await p.getByRole("button",{name:"Сохранить анкету",exact:true}).click();await ready(p,"/checkin/club-arkhangelskoye");
   await p.locator('input[type="file"]').setInputFiles(image);await p.getByRole("button",{name:"Выбрать точку у места",exact:true}).click();
   await p.evaluate(async()=>{const {repository}=await import("/src/repository.ts");const save=repository.save;repository.save=async()=>{throw Error("Синтетический отказ записи")};window.k89Restore=()=>{repository.save=save};});
@@ -105,7 +105,7 @@ test("M045 · place detail reward before and after a visit",async()=>{
       return getComputedStyle(b).position==="static" && getComputedStyle(b).backgroundColor==="rgb(255, 255, 255)" && photo.bottom<=r.top && r.bottom<=title.top && Math.abs(r.left-title.left)<1;
     });
     assert.ok(await fits());await expect(p.locator(".context-links")).toHaveCount(0);await capture(p,"guest");
-    await p.getByRole("button",{name:"Сделать фото"}).click();await ready(p,"/register");
+    await p.getByRole("button",{name:"Сделать фото"}).click();await p.getByRole("dialog").getByRole("button",{name:"Стать участником"}).click();await ready(p,"/register");
     await p.getByRole("button",{name:"Заполнить демоданные"}).click();await p.getByLabel("Сохранить данные анкеты на этом устройстве.").check();await p.getByRole("button",{name:"Сохранить анкету"}).click();
     await ready(p,"/checkin/"+id);await p.locator("input[type=file]").setInputFiles(image);
     await p.getByRole("button",{name:"Выбрать точку у места"}).click();await p.getByRole("button",{name:"Подтвердить посещение"}).click();

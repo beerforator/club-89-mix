@@ -12,6 +12,7 @@
     "@vkontakte/icons": "3.83.0",
     "@vkontakte/vk-bridge": "^2.15.0",
     "@vkontakte/vkui": "8.5.2",
+    "exifr": "^7.1.3",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

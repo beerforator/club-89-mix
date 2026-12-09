@@ -21,10 +21,11 @@ export function RegionMeter({score}: {score:RegionScore}) {
   const fraction = maximum > 0 ? Math.min(1,Math.max(0,earned/maximum)) : 0;
   return <section className="region-meter" aria-label="Баллы региона">
     <p>Ваше количество баллов</p>
-    {available && maximum > 0 ? <div className="score-track" data-full={fraction === 1 || undefined} role="meter" aria-label="Ваше количество баллов" aria-valuemin={0} aria-valuemax={maximum} aria-valuenow={earned} aria-valuetext={pointsLabel(earned)+" из "+maximum}>
+    <div className="score-track" data-full={fraction === 1 || undefined} role={maximum > 0 ? "meter" : undefined} aria-label={maximum > 0 ? "Ваше количество баллов" : undefined} {...(maximum > 0 && {"aria-valuemin":0, "aria-valuemax":maximum, "aria-valuenow":earned, "aria-valuetext":pointsLabel(earned)+" из "+maximum})}>
       {fraction > 0 && <div className="score-fill" style={{width:fraction*100+"%"}} />}
       <div className="score-track-inner"><span className="region-knob" style={{left:fraction*100+"%"}}>{earned}</span></div>
-      {fraction < 1 && <span className="region-maximum">{maximum}</span>}
-    </div> : <span>{pointsLabel(earned)}{!available && " · Нет доступных мест"}</span>}
+      {maximum > 0 && fraction < 1 && <span className="region-maximum">{maximum}</span>}
+    </div>
+    {!available && <small>Нет доступных мест</small>}
   </section>;
 }

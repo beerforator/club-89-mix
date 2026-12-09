@@ -1,3 +1,4 @@
+import { visitReward } from "./region-score";
 import {Trainer,CameraDemo} from "./features/trainer";
 import { RegionCatalog, RegionDetail, Capitals } from "./features/exploration";
 import {
@@ -210,7 +211,15 @@ function App() {
     );
   else if (base.startsWith("/checkin/")) {
     const p = s.places.find((p) => p.id === base.slice(9));
-    content = !p || !p.published ? <Title title="Место недоступно"/> : !s.profile ? <Action onClick={()=>go("/register?next="+encodeURIComponent(base))}>Заполнить анкету</Action> : demo ? <CameraDemo/> : (
+    content = !p || !p.published ? <Title title="Место недоступно"/> : !s.profile ? <Action onClick={()=>go("/register?next="+encodeURIComponent(base))}>Заполнить анкету</Action> : demo ? <CameraDemo key={p.id} place={p} visited={s.checkins.some(c=>c.placeId===p.id)} onConfirm={async photo=>{
+      const previous = s.checkins.find(c=>c.placeId===p.id);
+      const checkins = previous
+        ? s.checkins.map(c=>c===previous ? {...c,photo,photoPreview:photo} : c)
+        : [...s.checkins,{id:crypto.randomUUID(),placeId:p.id,date:new Date().toISOString(),photo,points:visitReward}];
+      await save({...s,checkins});
+      setNotice(previous ? "Фото обновлено" : `Посещение засчитано · +${visitReward} баллов`);
+      go("/place/"+p.id);
+    }}/> : (
       <Checkin
         key={p.id}
         place={p}

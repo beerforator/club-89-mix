@@ -20,7 +20,6 @@ import {
 } from "../ui";
 export function ProfileScreen({ s }: { s: State }) {
   if (!s.profile) return <><div className="profile-heading"><h1>Профиль</h1><div className="profile-heading-actions"><ThemeButton/><a className="icon-button" href="#/register" aria-label="Настройки"><Icon name="settings"/></a></div></div>
-    <Action onClick={()=>go("/register")}>Стать участником</Action>
     <Onboarding embedded onClose={()=>go("/register")}/>
   </>;
   const ownRank = leaderboard(s).find((p) => p.self)?.rank;

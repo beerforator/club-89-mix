@@ -19,14 +19,15 @@ test('M066 · city, year, guide, demo settings, profile and regional score', asy
         await dot.click();
         const row=p.locator('.capital-slide-copy');
         const city=await row.locator('h3').innerText();
-        const dims=await row.evaluate(e=>{
-          const title=e.querySelector('h3').getBoundingClientRect(),badge=e.querySelector('.capital-year'),b=badge.getBoundingClientRect(),r=e.getBoundingClientRect();
-          const needed=title.width+e.querySelector('.capital-year-full').getBoundingClientRect().width+parseFloat(getComputedStyle(e).columnGap)+parseFloat(getComputedStyle(badge).paddingLeft)+parseFloat(getComputedStyle(badge).paddingRight);
-          return {separation:b.left-title.right,center:(title.top+title.height/2)-(b.top+b.height/2),end:r.right-b.right,overflow:Math.max(...[document.querySelector('main'),document.querySelector('.app-scroll')].map(el=>el.scrollWidth-el.clientWidth)),short:badge.hasAttribute('data-short'),need:needed>r.width,height:r.height};
-        });
-        assert.ok(dims.separation>=0 && Math.abs(dims.center+1.5)<0.1 && Math.abs(dims.end)<=1,JSON.stringify({width,city,dims}));
-        assert.equal(dims.overflow,0,city+" "+width);assert.equal(dims.short,dims.need);ys.push(dims.height);
-        if(city==='Владивосток') await shot(row,'capital-'+width);
+        const media=p.locator('.capital-slide-media');
+        const badge=media.locator('.capital-photo-year');
+        assert.ok(await badge.isVisible());
+        assert.ok(await badge.evaluate(el=>{
+          const frame=el.parentElement.getBoundingClientRect(), tag=el.getBoundingClientRect();
+          return Math.abs(frame.right-tag.right-12)<1 && Math.abs(tag.top-frame.top-12)<1;
+        }));
+        ys.push((await row.boundingBox()).height);
+        if(city==='Владивосток') await shot(media,'capital-'+width);
         await p.getByRole('link',{name:'Открыть путеводитель',exact:true}).click();
         await p.locator('.region-title').waitFor();
         assert.equal(await p.locator('.region-title').innerText(),city);
@@ -94,7 +95,7 @@ test('M067–069 · demo submission, archive redirects, silent viewfinder',async
    }
    await jump('/material/city-pdf-2');await p.getByText('Материал пока недоступен',{exact:true}).waitFor();
    await jump('/place/p0-0');await btn('Обновить фото').click();const cam=p.locator('.camera-demo');await cam.waitFor();
-   assert.equal(await cam.locator('button:disabled').count(),3);assert.equal(await cam.getByText('Демонстрация камеры').count(),0);
+   assert.equal(await cam.locator('button:disabled').count(),2);assert.equal(await cam.getByText('Демонстрация камеры').count(),0);
    assert.ok(await cam.evaluate(e=>e.querySelector('.camera-guide').getBoundingClientRect().bottom<e.querySelector('.camera-controls').getBoundingClientRect().top));await btn('Назад').click();await p.locator('[data-screen="/place/p0-0"]').waitFor();
    const plain=new URL(appStart);plain.searchParams.set('demo','off');plain.hash='/register';await p.goto(plain.href);await finishIntro(p);await btn('Заполнить демоданные').click();await p.getByRole('checkbox',{name:/устройстве/}).check();await btn('Сохранить анкету').click();await p.locator('.member-profile').waitFor();await jump('/propose');assert.ok(await btn('Отправить на модерацию').isEnabled());
  }finally{await browser.close()}

@@ -67,6 +67,16 @@ for (const width of [320, 375, 390]) {
         await finishIntro(page);
         await page.locator(".bottom-nav a[href='#/profile']").click();
         await page.locator(".intro-sequence.embedded").waitFor();
+        const bounds = [];
+        for (const slide of [2, 3, 4, 1]) {
+          await page.getByRole("button", {name:"Экран "+slide, exact:true}).click();
+          bounds.push(await page.locator(".intro-sequence.embedded").evaluate(section =>
+            [".intro-panel", ".primary", ".intro-dots"].map(selector => {
+              const b = section.querySelector(selector).getBoundingClientRect();
+              return [b.width, b.height, b.left, b.top-section.getBoundingClientRect().top];
+            })));
+        }
+        for (const box of bounds) assert.deepEqual(box, bounds[0]);
         const carouselUrl = page.url();
         const historyLength = await page.evaluate(() => history.length);
         await page.locator(".app-scroll").evaluate((element) => element.scrollTo(0, 0));
@@ -74,8 +84,8 @@ for (const width of [320, 375, 390]) {
         assert.equal(await page.locator(".app-scroll").evaluate((element) => element.scrollTop), 0);
         const themeName = theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему";
         const steps = [
-          ["Tab",themeName,1],["Tab","Настройки",1],["Tab","Стать участником",1],["Tab","Далее",1],["Enter","Далее",2],["Enter","Далее",3],["Enter","В путь!",4],
-          ...[1,2,3,4].map(n=>["Tab","Экран "+n,4]),["Shift+Tab","Экран 3",4],["Space","Экран 3",3]
+          ["Tab",themeName,1],["Tab","Настройки",1],["Tab","Стать участником",1],
+          ...[1,2,3,4].map(n=>["Tab","Экран "+n,1]),["Shift+Tab","Экран 3",1],["Space","Экран 3",3]
         ];
         for (let i = 0; i < steps.length; i++) {
           const [key, name, slide] = steps[i];

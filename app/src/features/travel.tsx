@@ -164,6 +164,8 @@ export function PlaceDetail({
   favorite: (id: string) => void;
 }) {
   const [previous,show]=useState(false),p=s.places.find(p=>p.id===id);
+  const [registration, setRegistration] = useState(false);
+  const continueToForm = useRef(false);
   if(!p)return <Empty title="Место не найдено"/>;
   const visit=s.profile && s.checkins.find(c=>c.placeId===id), done=!!visit;
   return <>
@@ -172,10 +174,15 @@ export function PlaceDetail({
     <Title title={p.name}/><p>{p.description}</p>
     {!p.published && <p>Место снято с публикации. История посещения сохранена.</p>}
     <div className="detail-actions stacked">
-      <Action disabled={!p.published || (done && !cameraDemo)} onClick={()=>go(s.profile?"/checkin/"+id:"/register?next="+encodeURIComponent("/checkin/"+id))}>{done?(cameraDemo?"Обновить фото":"Посещение засчитано"):"Сделать фото"}</Action>
+      <Action disabled={!p.published || (done && !cameraDemo)} onClick={()=>s.profile ? go("/checkin/"+id) : setRegistration(true)}>{done?(cameraDemo?"Обновить фото":"Посещение засчитано"):"Сделать фото"}</Action>
       {visit && <Action secondary onClick={()=>show(true)}>Ранее загруженное фото</Action>}
       {Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&<a className="secondary" href={`https://yandex.ru/maps/?pt=${p.lon},${p.lat}&z=16&l=map`} target="_blank" rel="noopener noreferrer"><RegionPin/>Как добраться?</a>}
     </div>
+    {registration && <Sheet title="Сохраните своё посещение" onClose={() => {
+      setRegistration(false);
+      if (continueToForm.current) go("/register?next="+encodeURIComponent("/checkin/"+id));
+    }}>{close => <><p>После регистрации вы сможете делать фото в местах, которые посетили, и получать за это баллы.</p>
+      <Action onClick={() => { continueToForm.current = true; close(); }}>Стать участником</Action></>}</Sheet>}
     {previous && visit && <Sheet title="Ранее загруженное фото" onClose={()=>show(false)}><img className="gallery-full" src={visit.photo} alt={p.name}/></Sheet>}
     {p.audioUrl && <a className="text-link" href={p.audioUrl} target="_blank" rel="noreferrer">Открыть аудиогид</a>}
   </>;

@@ -46,7 +46,7 @@ for(const width of [320,375,390]) for(const theme of ["dark","light"]) test(`Pac
     await p.locator('.bottom-nav a[href="#/"]').click();await ready(p,"/");
     for(let i=0;i<capitals.length;i++){
       const [city,year]=capitals[i];await p.getByRole("button",{name:`Показать ${city}, ${year}`,exact:true}).click();
-      await expect(p.locator(".capital-slide-copy h3")).toHaveText(city);await expect(p.locator(".capital-slide-copy>span")).toContainText(String(year));await layout(p);
+      await expect(p.locator(".capital-slide-copy h3")).toHaveText(city);await expect(p.locator(".capital-slide-copy>span,.capital-photo-year")).toContainText(String(year));await layout(p);
       const link=p.getByRole("link",{name:"Открыть путеводитель",exact:true});await link.focus();await p.keyboard.press("Enter");await ready(p,"/city/"+city);
       if(i===2) await capture(p,name+"-guide");
       await expect(p.locator(`a[href="#/route/r${i}"]`)).toHaveCount(1);
@@ -93,7 +93,7 @@ test("Walk errors and retry preserve start, photo and a single award",async()=>{
   const c=await browser.newContext({viewport:{width:375,height:812},locale:"ru-RU"}),p=await c.newPage();p.setDefaultTimeout(7000);
   try{
     await p.goto(ordinaryStart+"#/place/p0-0");await finishIntro(p);await expect(p.getByRole("dialog")).toHaveCount(0);
-    await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await ready(p,"/register");await back(p,"/place/p0-0");
+    await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await p.getByRole("dialog").getByRole("button",{name:"Стать участником"}).click();await ready(p,"/register");await back(p,"/place/p0-0");
     await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await p.getByRole("button",{name:"Заполнить демоданные",exact:true}).click();await p.getByLabel("Сохранить данные анкеты на этом устройстве.").check();await p.getByRole("button",{name:"Сохранить анкету",exact:true}).click();await ready(p,"/checkin/p0-0");
     await p.locator('input[type="file"]').setInputFiles({name:"bad.txt",mimeType:"text/plain",buffer:Buffer.from("synthetic invalid file")});await expect(p.getByRole("alert")).toContainText("JPG");await expect(p.getByRole("button",{name:"Подтвердить посещение",exact:true})).toBeDisabled();
     await p.locator('input[type="file"]').setInputFiles(image);

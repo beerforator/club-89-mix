@@ -33,7 +33,7 @@ describe("K89-028: guest and participant profiles", () => {
     expect(html).toContain('aria-roledescription="карусель"');
     expect(html).toContain("Открывай новые захватывающие регионы");
     expect(html.indexOf("<h1>Профиль")).toBeLessThan(html.indexOf(">Стать участником<"));
-    expect(html.indexOf(">Стать участником<")).toBeLessThan(html.indexOf('aria-roledescription="карусель"'));
+    expect(html.indexOf(">Стать участником<")).toBeGreaterThan(html.indexOf('aria-roledescription="карусель"'));
     expect(html.match(/aria-label="Экран /g)).toHaveLength(4);
     expect(html).toContain('href="#/register"');
     expect(html.match(/>Стать участником<\/button>/g)).toHaveLength(1);

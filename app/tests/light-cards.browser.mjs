@@ -16,7 +16,7 @@ test('M078 · neutral surfaces, readable copy and independent controls',async()=
    if(mode==='light'){await jump('/profile');await p.getByRole('button',{name:'Включить светлую тему'}).click();await jump('/')}
    const neutral=mode==='light'?'rgb(231, 234, 242)':'rgb(48, 49, 44)',panel=mode==='light'?'rgb(255, 255, 255)':'rgb(48, 49, 44)';
    for(const sel of ['.home-game','.home-explore','.home-about']) {assert.equal(await bg(sel),neutral);checks.push(await copies(sel,sel==='.home-about'?sel:sel+' h2'))}
-   assert.equal(await bg('.bottom-nav'),panel);assert.notEqual(await bg('.home-announcement'),neutral);assert.equal(await bg('.capital-year'),'rgb(255, 255, 255)');
+   assert.equal(await bg('.bottom-nav'),panel);assert.notEqual(await bg('.home-announcement'),neutral);assert.equal(await bg('.capital-photo-year'),'rgb(255, 255, 255)');
    assert.equal(await bg('.home-game .primary'),mode==='light'?'rgb(101, 81, 220)':'rgb(222, 240, 128)');
    await jump('/routes');assert.equal(await bg('.route-card'),neutral);checks.push(await copies('.route-card','.route-count'));
    await jump('/regions');assert.equal(await bg('.region-card'),neutral);assert.equal(await bg('.region-card .reward-badge'),'rgb(255, 255, 255)');

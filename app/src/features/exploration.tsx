@@ -40,7 +40,7 @@ export function RegionDetail({ code, s, favorite }: Props & { code: string }) {
     <>
       <PhotoGallery images={regionPhotos(s, code)} name={isThematicRegion(s,code) ? "Тематическая обложка демо" : region.name} />
       <div className="page-title region-title"><RegionPin /><h1>{region.name}</h1></div>
-      {s.profile && <RegionMeter score={score} />}
+      <RegionMeter score={score} />
       {capitals.map((c) => (
         <a
           className="collection-link capital-entry"

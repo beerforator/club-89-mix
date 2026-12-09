@@ -118,7 +118,7 @@ for (const width of [320, 375, 390]) for (const theme of ["dark", "light"]) {
       await page.locator('.bottom-nav a[href="#/"]').click(); await ready(page, "/");
       await expect(page.locator("h1")).toHaveCount(0);
       await expect(page.locator(".home-announcement")).toHaveCount(5);
-      await expect(page.locator(".home-results")).toHaveCount(0);
+      await expect(page.locator(".home-results .region-progress")).toHaveAttribute("aria-label", "Посещено регионов: 0 из 89");
       assert.deepEqual(await page.locator(".home > *").evaluateAll((nodes) => nodes.map((n) => n.className)), ["home-announcements", "home-explore", "home-capitals capital-slider", "home-game", "home-about"]);
       await audit(page, theme); await shoot(page, prefix + "-home-guest-top");
 

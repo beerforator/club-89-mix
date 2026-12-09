@@ -6,12 +6,12 @@ import { Home } from "./home";
 import { PlaceCard, RouteCard, PlaceDetail, RouteDetail, City } from "./travel";
 
 describe("Package 2–3: home and retired favorites UI", () => {
-  it("shows non-interactive announcements and the agreed guest composition without personal zeroes", () => {
+  it("shows non-interactive announcements and the agreed guest composition with an empty region meter", () => {
     const html = renderToStaticMarkup(<Home s={initialState()} />);
     expect(html).not.toContain("#/material/");
     expect(html.match(/Идеи для прогулки:/g)).toHaveLength(5);
     expect(html).not.toContain("city-pdf");
-    expect(html).not.toContain("home-results");
+    expect(html).toContain("Посещено регионов: 0 из 89");
     expect(html).not.toContain("Предложить место");
     expect(html).not.toContain("Страна начинается");
     expect(html).not.toContain("Играть");
