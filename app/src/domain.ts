@@ -56,8 +56,10 @@ export type Proposal = {
   name: string;
   city: string;
   description: string;
-  lat: number;
-  lon: number;
+  // Old proposals stored coordinates instead of a map link.
+  lat?: number;
+  lon?: number;
+  mapUrl?: string;
   photo: string;
   status: "pending" | "approved" | "rejected";
   reason: string;
@@ -68,6 +70,7 @@ export type State = {
   pointLedger?: PointEntry[];
   awards?: Award[];
   seedRevision?: number;
+  demoChallenges?: number;
   onboarded: boolean;
   profile: Profile | null;
   favorites: string[];

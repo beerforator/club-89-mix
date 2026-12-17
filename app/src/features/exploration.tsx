@@ -1,7 +1,6 @@
-import { useState } from "react";
 import type { State } from "../domain";
 import { cities } from "../data";
-import { regions, findRegion } from "../regions";
+import { regions } from "../regions";
 import { regionScore } from "../region-score";
 import { RegionMeter, RegionPin } from "./region-score";
 import {
@@ -12,14 +11,11 @@ import {
   Action,
   Empty,
   Icon,
-  Photo,
   Section,
-  Title,
   go,
 } from "../ui";
 import { PlaceCard, RouteCard } from "./travel";
 import { regionPhotos, isThematicRegion } from "../place-photos";
-import { guideContent } from "../guides";
 import { PhotoGallery } from "./photo-gallery";
 
 type Props = { s: State; favorite: (id: string) => void };
@@ -47,7 +43,8 @@ export function RegionDetail({ code, s, favorite }: Props & { code: string }) {
           href={"#/city/" + encodeURIComponent(c.name)}
           key={c.name}
         >
-          <img src={c.image} alt="" /><h2>{c.name}</h2>
+          <img src={c.image} alt="" />
+          <h2>{c.name === region.name ? c.subtitle : c.name}</h2>
           <span className="primary">Открыть путеводитель <Icon name="arrow" /></span>
         </a>
       ))}
@@ -65,9 +62,7 @@ export function RegionDetail({ code, s, favorite }: Props & { code: string }) {
               Выбрать другой регион
             </Action>
           }
-        >
-          Выберите другой регион или вернитесь к поиску.
-        </Empty>
+        />
       )}
       {!!routes.length && (
         <>
@@ -78,82 +73,6 @@ export function RegionDetail({ code, s, favorite }: Props & { code: string }) {
             ))}
           </div>
         </>
-      )}
-    </>
-  );
-}
-export function Capitals({ s }: { s: State }) {
-  const [query, setQuery] = useState("");
-  const list = [...cities]
-    .sort((a, b) => a.name.localeCompare(b.name, "ru"))
-    .filter((c) =>
-      `${c.name} ${c.region}`
-        .toLocaleLowerCase("ru")
-        .includes(query.trim().toLocaleLowerCase("ru")),
-    );
-  return (
-    <>
-      <a className="text-link context-link" href="#/regions">
-        Клуб 89 · исследовать регионы
-      </a>
-      <Title
-        title="Молодёжные столицы"
-        sub="Городские путеводители внутри Клуба 89"
-      />
-      <p className="guide-intro">
-        Знакомьтесь с городами через места, самостоятельные прогулки и
-        материалы. Все посещения сохраняются в общем профиле Клуба 89.
-      </p>
-      <label className="search">
-        <Icon name="search" />
-        <input
-          type="search"
-          aria-label="Поиск молодёжной столицы"
-          placeholder="Город или регион"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-      </label>
-      <p className="results-count">Городов в подборке: {list.length}</p>
-      <div className="capital-list">
-        {list.map((c) => {
-          const content = guideContent(s, c.name);
-          const region = findRegion(c.region);
-          return (
-            <article className="capital-card" key={c.name}>
-              <a href={"#/city/" + encodeURIComponent(c.name)}>
-                <Photo image={c.image} name={c.name} />
-                <div className="capital-copy">
-                  <small>Молодёжные столицы · {c.year}</small>
-                  <h2>{c.name}</h2>
-                  <p>{c.subtitle}</p>
-                  <span>
-                    {content.places.length} мест ·{" "}
-                    {content.routes.length} маршрутов <Icon name="arrow" />
-                  </span>
-                </div>
-              </a>
-              {region && (
-                <a className="capital-region" href={"#/region/" + region.code}>
-                  {c.region}
-                  <Icon name="places" />
-                </a>
-              )}
-            </article>
-          );
-        })}
-      </div>
-      {!list.length && (
-        <Empty
-          title="Город не найден"
-          action={
-            <Action secondary onClick={() => setQuery("")}>
-              Показать все города
-            </Action>
-          }
-        >
-          Попробуйте другое название.
-        </Empty>
       )}
     </>
   );

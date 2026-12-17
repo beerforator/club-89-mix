@@ -39,14 +39,14 @@ export function Home({ s }: { s: State }) {
     <section className="home-game">
       <h2>Найди<br />регион</h2>
       <img src="/images/figma/game-art.png" alt="" width="130" height="140" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
-      <Action onClick={() => showRules(true)}>Об игре<Icon name="arrow" /></Action>
+      <Action onClick={() => showRules(true)}>Играть<Icon name="arrow" /></Action>
     </section>
     <a className="home-about" href="#/info">Узнать о проекте<Icon name="arrow" /></a>
     {rules && <Sheet title="Как играть" onClose={() => showRules(false)}>
       <ol className="game-rules">
-        <li>Выберите на карте указанный регион.</li>
-        <li>Нажмите «Подтвердить выбор».</li>
-        <li>При ошибке попробуйте ещё раз.</li>
+        <li>Выберите на карте указанный регион</li>
+        <li>Нажмите «Подтвердить выбор»</li>
+        <li>При ошибке попробуйте ещё раз</li>
       </ol>
       <button className="primary" disabled>Играть</button>
     </Sheet>}

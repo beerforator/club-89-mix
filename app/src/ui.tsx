@@ -6,21 +6,23 @@ import {
   Icon24Like,
   Icon28HomeOutline,
   Icon28PlaneOutline,
-  Icon28FlashOutline,
+  Icon28ListCheckOutline,
+  Icon24ClockOutline,
   Icon28UserOutline,
   Icon24Search,
   Icon24Filter,
   Icon24CameraOutline,
   Icon24ArrowLeftOutline,
   Icon24Add,
-  Icon24Settings,
+  Icon24DocumentTextOutline,
   Icon24SunOutline,
   Icon24Moon,
 } from "@vkontakte/icons";
 export const icons = {
   home: Icon28HomeOutline,
   places: Icon28PlaneOutline,
-  routes: Icon28FlashOutline,
+  tasks: Icon28ListCheckOutline,
+  clock: Icon24ClockOutline,
   profile: Icon28UserOutline,
   heart: Icon24LikeOutline,
   heartFilled: Icon24Like,
@@ -31,7 +33,7 @@ export const icons = {
   camera: Icon24CameraOutline,
   back: Icon24ArrowLeftOutline,
   plus: Icon24Add,
-  settings: Icon24Settings,
+  form: Icon24DocumentTextOutline,
   sun: Icon24SunOutline,
   moon: Icon24Moon,
 };
@@ -175,10 +177,12 @@ export function Sheet({
   title,
   onClose,
   children,
+  fullScreen = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode | ((close: () => void) => ReactNode);
+  fullScreen?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef(onClose);
@@ -215,7 +219,7 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={fullScreen ? "sheet full-screen" : "sheet"}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
@@ -229,7 +233,6 @@ export function Sheet({
         }
       }}
     >
-      <div className="sheet-handle" />
       <button
         className="icon-button sheet-close"
         aria-label="Закрыть"
@@ -237,6 +240,9 @@ export function Sheet({
       >
         <Icon name="close" />
       </button>
+      {!fullScreen && (
+        <button type="button" className="sheet-handle" aria-label="Скрыть окно" onClick={dismiss} />
+      )}
       <h2>{title}</h2>
       {typeof children === "function" ? children(dismiss) : children}
     </dialog>

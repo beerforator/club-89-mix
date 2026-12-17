@@ -1,73 +1,46 @@
 import {useDrag} from "./drag";
 import {Onboarding} from "./onboarding";
-import {RegionPin} from "./region-score";
-import { AchievementPreview } from "./progress";
-import { leaderboard } from "../progress";
+import {RegionPin, RewardIcon} from "./region-score";
+import { registrationReward } from "../progress";
 import { ThemeButton } from "../theme";
 import { useRef, useState } from "react";
-import { stats, type State } from "../domain";
+import type { State } from "../domain";
 import {
   Action,
   Empty,
   Icon,
-  Photo,
-  RegionProgress,
   Section,
   Sheet,
   Title,
   go,
-  plural,
 } from "../ui";
 export function ProfileScreen({ s }: { s: State }) {
-  if (!s.profile) return <><div className="profile-heading"><h1>Профиль</h1><div className="profile-heading-actions"><ThemeButton/><a className="icon-button" href="#/register" aria-label="Настройки"><Icon name="settings"/></a></div></div>
-    <Onboarding embedded onClose={()=>go("/register")}/>
-  </>;
-  const ownRank = leaderboard(s).find((p) => p.self)?.rank;
-  const st = stats(s),
-    name = [s.profile.firstName, s.profile.lastName].filter(Boolean).join(" ");
+  const heading = <div className="profile-heading"><h1>Профиль</h1><ThemeButton /></div>;
+  const form = (
+    <a className="profile-form-link" href="#/register">
+      <Icon name="form" />Моя анкета<Icon name="arrow" />
+    </a>
+  );
+  if (!s.profile) return <>{heading}{form}<Onboarding embedded onClose={() => go("/register")} /></>;
+  const name = [s.profile.firstName, s.profile.lastName].filter(Boolean).join(" ");
   return (
     <div className="member-profile">
-      <div className="profile-heading">
-        <h1>Профиль</h1>
-        <div className="profile-heading-actions">
-          <ThemeButton />
-          <a className="icon-button" aria-label="Редактировать анкету" href="#/register"><Icon name="settings" /></a>
-        </div>
-      </div>
+      {heading}
       <div className="profile-person">
         <div className="avatar">{s.profile.firstName.slice(0,1)}</div>
         <h2>{name}</h2>
       </div>
-      <RegionProgress count={st.regions} />
-      <div className="profile-metrics">
-        <a className="metric white" href="#/points"><span>Заработано баллов</span><strong>{st.points}</strong></a>
-        <a className="metric lavender" href="#/rating"><span>Место в рейтинге</span><strong>№{ownRank ?? "—"}</strong><Icon name="arrow" /></a>
-      </div>
-      <Section title="Мои предложения" />
-      {s.proposals.length ? (
-        s.proposals.map((p) => (
-          <div className="proposal-status" key={p.id}>
-            <strong>{p.name}</strong>
-            <span className={"status-" + p.status}>
-              {
-                {
-                  pending: "На модерации",
-                  approved: "Опубликовано",
-                  rejected: "Отклонено",
-                }[p.status]
-              }
-            </span>
-            {p.reason && <p>{p.reason}</p>}
-          </div>
-        ))
-      ) : (
-        <p className="muted">Поделитесь местом, которое стоит увидеть</p>
-      )}
-      <Action secondary onClick={() => go("/propose")}>
-        <Icon name="plus" />
-        Предложить место
-      </Action>
-      <AchievementPreview s={s} />
+      {form}
+      {s.proposals.length > 0 && <Section title="Мои места" />}
+      {s.proposals.map((p) => (
+        <div className="proposal-status" key={p.id}>
+          <strong>{p.name}</strong>
+          <span className={"status-" + p.status}>
+            {{ pending: "На модерации", approved: "Опубликовано", rejected: "Отклонено" }[p.status]}
+          </span>
+          {p.reason && <p>{p.reason}</p>}
+        </div>
+      ))}
       {s.checkins.length ? <>
       <Section title="Мои фотографии" link="/photos" label="Смотреть все" />
       <div className="photo-grid preview">
@@ -83,54 +56,9 @@ export function ProfileScreen({ s }: { s: State }) {
           </svg>
         </div>
       </>}
-      <section className="profile-banner"><h2>Открывайте новые места</h2><p>Выбирайте, куда отправиться в следующую поездку.</p></section>
-      <section className="profile-vk"><span className="profile-vk-mark" aria-hidden="true">VK</span><div className="profile-vk-copy"><h2>Наша группа ВКонтакте</h2><p>Подпишитесь и следите за новостями.</p></div><a className="primary" href="https://vk.ru/tripclub89" target="_blank" rel="noopener noreferrer">Подписаться<Icon name="arrow" /></a></section>
+      <section className="profile-vk"><span className="profile-vk-mark" aria-hidden="true">VK</span><div className="profile-vk-copy"><h2>Наша группа ВКонтакте</h2><p>Подпишитесь и следите за новостями</p></div><a className="primary" href="https://vk.ru/tripclub89" target="_blank" rel="noopener noreferrer">Подписаться<Icon name="arrow" /></a></section>
       <a className="home-about" href="#/info">Узнать о приложении<Icon name="arrow"/></a>
     </div>
-  );
-}
-export function History({ s }: { s: State }) {
-  return (
-    <>
-      <Title
-        title="История путешествий"
-        sub="Все ваши открытия в одном месте"
-      />
-      {s.checkins.length ? (
-        <div className="history-list">
-          {s.checkins
-            .slice()
-            .reverse()
-            .map((c) => {
-              const p = s.places.find((p) => p.id === c.placeId);
-              return (
-                <a href={"#/place/" + c.placeId} key={c.id}>
-                  <img src={c.photoPreview || c.photo} alt="" />
-                  <div>
-                    <small>
-                      {new Date(c.date).toLocaleDateString("ru-RU", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })}
-                    </small>
-                    <b>{p?.name || "Место из архива"}</b>
-                    <span>{p?.city}</span>
-                  </div>
-                  <strong>+{c.points}</strong>
-                </a>
-              );
-            })}
-        </div>
-      ) : (
-        <Empty
-          title="Первое открытие ещё впереди"
-          action={<Action onClick={() => go("/places")}>Выбрать место</Action>}
-        >
-          Подтвердите посещение места, чтобы начать свою историю
-        </Empty>
-      )}
-    </>
   );
 }
 function PhotoRow({grouped,children}:{grouped:boolean;children:React.ReactNode}){
@@ -179,28 +107,44 @@ export function Photos({
     </>
   );
 }
-export function Info(){return <>
-      <img className="brand" src="/images/figma/club89-logo.webp" alt="Клуб 89"/><Title title="ЧАВО"/>
+export function Info({ registered }: { registered: boolean }) {
+  return <>
+      <img className="brand" src="/images/figma/club89-logo.webp" alt="Клуб 89"/><Title title="Частые вопросы"/>
+      <section className="faq-invitation">
+        {!registered && <p>Начните исследовать города, открывать новые места и знакомиться с маршрутами уже сейчас!</p>}
+        <p>{registered
+          ? "Выполняйте задания и поднимайтесь в рейтинге"
+          : `Получите первые ${registrationReward} баллов за регистрацию, выполняйте задания и поднимайтесь в рейтинге`}</p>
+        <p><strong>Войдите в топ-100 участников, чтобы получить шанс выиграть путешествие по России</strong></p>
+        {registered ? (
+          <Action onClick={() => go("/tasks")}>Заработать баллы</Action>
+        ) : (
+          <Action onClick={() => go("/register")}>
+            Заполнить анкету
+            <span className="registration-bonus"><RewardIcon />+{registrationReward}</span>
+          </Action>
+        )}
+      </section>
       {[
         [
           "Нужна ли регистрация?",
-          "Места, города и маршруты доступны сразу. Анкета нужна, когда вы захотите отметить посещение или предложить своё место.",
+          "Смотреть места, города и маршруты можно без регистрации, а для отметки посещения или предложения места нужна анкета",
         ],
         [
           "Как отметить посещение?",
-          "Откройте карточку места, добавьте фотографию и разрешите определить геопозицию. Для подтверждения нужно быть не дальше 500 метров от места.",
+          "В карточке места добавьте фотографию и разрешите определить геопозицию, находясь в пределах 500 метров от точки",
         ],
         [
           "Как работают маршруты?",
-          "Переходите между точками в удобном темпе. Приложение запоминает вашу остановку. Просмотр точки не считается её посещением. Одно и то же посещение учитывается во всех связанных маршрутах без повторного начисления баллов.",
+          "В фильтрах раздела «Регионы» выберите «Маршруты» и начните прогулку\nПриложение запомнит вашу остановку, а для зачёта посещения понадобится фото",
         ],
         [
           "Где искать молодёжные столицы?",
-          "Откройте гид на главной. Посещения учитываются в профиле.",
+          "Откройте путеводитель на главной или выберите «Молодёжные столицы России» в фильтрах раздела «Регионы»",
         ],
         [
           "Как начисляются баллы?",
-          "За первое подтверждённое посещение места начисляется 25 баллов. История начислений доступна в профиле. Одно посещение учитывается во всех связанных маршрутах без повторного начисления.",
+          `За регистрацию начисляем ${registrationReward} баллов\nПервое подтверждённое посещение приносит 25 баллов и засчитывается сразу во всех связанных маршрутах\nИстория начислений доступна в профиле`,
         ],
       ].map(([q, a]) => (
         <details className="faq" key={q}>
@@ -211,6 +155,6 @@ export function Info(){return <>
           <p>{a}</p>
         </details>
       ))}
-      <section className="paper"><h2>Поддержка</h2><p>В чате сообщества можно задать вопрос о приложении.</p><button className="primary" disabled>Чат поддержки</button></section>
+      <section className="paper"><h2>Поддержка</h2><p>В чате сообщества можно задать вопрос о приложении</p><button className="primary" disabled>Чат поддержки</button></section>
     </>;
 }

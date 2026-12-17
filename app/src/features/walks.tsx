@@ -1,15 +1,12 @@
-import { emptyFilters, filterRoutes } from "../catalog";
-import { Empty, Title } from "../ui";
+import type { Route } from "../domain";
 import { RouteCard, type TravelProps } from "./travel";
 
-export function Walks({ s, favorite }: TravelProps) {
-  // Browsing conditions from the old routes catalogue never narrow this feed.
-  const routes = filterRoutes(s, emptyFilters);
-  return <>
-    <Title title="Маршруты" />
-    <div className="walk-feed" aria-label="Все прогулки">
-      {routes.map((r) => <RouteCard key={r.id} r={r} s={s} favorite={favorite} compact />)}
+export function Walks({ s, favorite, routes }: Pick<TravelProps, "s" | "favorite"> & { routes: Route[] }) {
+  return (
+    <div className="walk-feed" aria-label="Маршруты">
+      {routes.map((r) => (
+        <RouteCard key={r.id} r={r} s={s} favorite={favorite} compact />
+      ))}
     </div>
-    {!routes.length && <Empty title="Прогулок пока нет" />}
-  </>;
+  );
 }

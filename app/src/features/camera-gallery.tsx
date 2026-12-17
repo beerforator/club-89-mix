@@ -8,11 +8,11 @@ type Coordinates = { lat: number; lon: number };
 type Result = { message: string; photo?: string };
 
 function checkLocation(place: Place, coords?: Coordinates) {
-  if (!coords) throw Error("В фото нет геоданных. Выберите оригинал снимка с включённой геолокацией.");
+  if (!coords) throw Error("В фото нет геоданных, выберите оригинал снимка с включённой геолокацией");
   if (!Number.isFinite(coords.lat) || !Number.isFinite(coords.lon) || Math.abs(coords.lat)>90 || Math.abs(coords.lon)>180)
-    throw Error("Координаты фото некорректны. Выберите другой снимок.");
+    throw Error("Координаты фото некорректны, выберите другой снимок");
   if (distanceMeters(place, coords)>500)
-    throw Error("Фото сделано дальше 500 метров от места. Выберите снимок, сделанный рядом.");
+    throw Error("Фото сделано дальше 500 метров от места, выберите снимок, сделанный рядом");
 }
 
 async function readPhoto(file: File, place: Place) {
@@ -25,7 +25,7 @@ async function readPhoto(file: File, place: Place) {
     return await new Promise<string>((resolve,reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(Error("Не удалось прочитать фото."));
+      reader.onerror = () => reject(Error("Не удалось прочитать фото"));
       reader.readAsDataURL(preview);
     });
   } finally { releasePending(url); }
@@ -43,9 +43,9 @@ export function CameraGallery({place, visited, onConfirm, close}:{
     setBusy(true);
     try {
       const photo=await load();
-      if(active.current) setResult({photo,message:"Фото сделано рядом с местом."});
+      if(active.current) setResult({photo,message:"Фото сделано рядом с местом"});
     } catch(e) {
-      const message=e instanceof Error && /[А-Яа-я]/.test(e.message) ? e.message : "Не удалось загрузить фото. Выберите другой файл.";
+      const message=e instanceof Error && /[А-Яа-я]/.test(e.message) ? e.message : "Не удалось загрузить фото, выберите другой файл";
       if(active.current) setResult({message});
     } finally { if(active.current) setBusy(false); }
   }
@@ -56,11 +56,11 @@ export function CameraGallery({place, visited, onConfirm, close}:{
       if(file) void check(()=>readPhoto(file,place));
     }}/>
     {result?.photo && <img src={result.photo} alt="Выбранная фотография"/>}
-    <p role="status">{busy ? "Проверяем фото…" : result?.message ?? "Выберите фотографию, сделанную в пределах 500 метров от места."}</p>
+    <p role="status">{busy ? "Проверяем фото…" : result?.message ?? "Выберите фотографию, сделанную в пределах 500 метров от места"}</p>
     {result?.photo && <Action disabled={busy} onClick={async()=>{
       setBusy(true);
       try { await onConfirm(result.photo!); }
-      catch { setBusy(false); setResult({message:"Не удалось сохранить фото. Повторите выбор."}); }
+      catch { setBusy(false); setResult({message:"Не удалось сохранить фото, повторите выбор"}); }
     }}>{visited?"Обновить фото":"Подтвердить посещение"}</Action>}
     <Action disabled={busy} onClick={()=>fileInput.current?.click()}>{result?"Выбрать другое фото":"Выбрать с устройства"}</Action>
     <Action secondary onClick={close}>Вернуться к камере</Action>

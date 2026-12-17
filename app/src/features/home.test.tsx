@@ -14,8 +14,8 @@ describe("Package 2–3: home and retired favorites UI", () => {
     expect(html).toContain("Посещено регионов: 0 из 89");
     expect(html).not.toContain("Предложить место");
     expect(html).not.toContain("Страна начинается");
-    expect(html).not.toContain("Играть");
-    expect(html).toContain("Об игре");
+    expect(html).toContain("Играть");
+    expect(html).not.toContain("Об игре");
     expect(html.indexOf('class="home-explore"')).toBeLessThan(html.indexOf('class="home-capitals capital-slider"'));
     expect(html.indexOf('class="home-capitals capital-slider"')).toBeLessThan(html.indexOf('class="home-game"'));
     expect(html).not.toContain('class="home-prizes"');

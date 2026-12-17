@@ -26,7 +26,7 @@ export function CityMaterials({ city }: { city: string }) {
           <div className="material-pending" key={m.id}>
             <h3>{m.title}</h3>
             <p>
-              Документ пока не добавлен.
+              Документ пока не добавлен
             </p>
           </div>
         ),
@@ -48,7 +48,7 @@ export function CityMaterialScreen({ id, s }: { id: string; s: State }) {
           </Action>
         }
       >
-        Документ ещё не добавлен или ссылка устарела.
+        Документ ещё не добавлен или ссылка устарела
       </Empty>
     );
   return (
@@ -82,7 +82,7 @@ export function CityMaterialScreen({ id, s }: { id: string; s: State }) {
         Скачать текст подборки
       </Action>
       <p className="muted">
-        Чтение не начисляет баллы и не отмечает посещения.
+        Чтение не начисляет баллы и не отмечает посещения
       </p>
     </article>
   );

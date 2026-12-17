@@ -11,6 +11,7 @@ export const isThematicPlace = (p: Place) => !objectPhotos(p).length;
 export function placePhotos(p: Place) {
   const exact = objectPhotos(p);
   if (exact.length) return exact;
+  if (p.id === "p0-1" && p.name === "Сад Блонье") return ["/images/blonye.webp"];
   const city = cities.find((c) => c.name === p.city);
   return [city?.image || thematicCover([...p.id].reduce((n,c)=>n+c.charCodeAt(0),0))];
 }

@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { initialState } from "../data";
 import { emptyProfile, stats, type State } from "../domain";
 import { leaderboard, synchronizeProgress } from "../progress";
-import { ProfileScreen } from "./profile";
+import { TasksScreen } from "./progress";
+import { Info, ProfileScreen } from "./profile";
 
+const renderTasks = (s: State) => renderToStaticMarkup(<TasksScreen s={s} />);
 const renderProfile = (s: State) =>
   renderToStaticMarkup(<ProfileScreen s={s} />);
 
@@ -77,7 +79,7 @@ describe("K89-028: guest and participant profiles", () => {
     for (const text of [
       "Редактировать анкету",
       "Мои фото",
-      "Мои предложения",
+      "Мои места",
       "Предложить место",
       "Синтетическое предложение",
       "Посещено мест",
@@ -85,7 +87,10 @@ describe("K89-028: guest and participant profiles", () => {
     ])
       expect(html).not.toContain(text);
     expect(html).not.toContain('class="avatar"');
-    expect(html).not.toContain('class="profile-metrics"');
+    expect(html).not.toContain('class="task-metrics"');
+    expect(html).toContain("Моя анкета");
+    expect(renderTasks(s)).toContain("Заполнить анкету");
+    expect(renderTasks(s)).not.toContain("task-metrics");
     expect(html).not.toContain("/synthetic-visit.webp");
     expect(html).toContain("Стать участником");
     expect(s).toEqual(before);
@@ -97,34 +102,58 @@ describe("K89-028: guest and participant profiles", () => {
 
     expect(html).toContain("Тестовый Участник");
     expect(html).not.toContain("Участник Клуба 89");
-    expect(html).toContain("Редактировать анкету");
+    expect(html).toContain("Моя анкета");
+    expect(html).not.toContain("Настройки");
     expect(html).not.toMatch(/class="profile-heading-actions"[^]*?href="#\/history"[^]*?<\/div>\s*<\/div>\s*<div class="profile-person"/);
     expect(html).not.toContain('href="#/history"');
     expect(html).not.toContain("истории путешествий");
     expect(html).not.toContain("Стать участником");
     expect(html).not.toContain('aria-roledescription="карусель"');
-    expect(html).toContain('aria-label="Посещено регионов: 0 из 89"');
-    expect(metric(html, "points")).toContain("<strong>0</strong>");
-    expect(metric(html, "rating")).toContain(
+    const tasks = renderTasks(s);
+    expect(tasks).toContain('aria-label="Посещено регионов: 0 из 89"');
+    expect(metric(tasks, "points")).toContain("<strong>0</strong>");
+    expect(metric(tasks, "rating")).toContain(
       `<strong>№${leaderboard(s).find((p) => p.self)!.rank}</strong>`,
     );
-    for (const path of [
-      "points",
-      "rating",
-      "achievements",
-      "register",
-      "info",
-    ])
+    for (const path of ["points", "rating", "achievements"]) {
+      expect(tasks).toContain(`href="#/${path}"`);
+      expect(html).not.toContain(`href="#/${path}"`);
+    }
+    expect(tasks).toContain('href="#/regions?kind=places"');
+    expect(tasks).toContain("+25 баллов");
+    for (const path of ["register", "info"])
       expect(html).toContain(`href="#/${path}"`);
     expect(html).toContain("<h2>Мои фото</h2>");
     expect(html).toContain("У вас пока нет фото");
     expect(html).toContain("Откройте место и нажмите «Сделать фото»");
     expect(html).not.toContain('href="#/photos');
     expect(html).not.toContain("profile-photo-placeholder");
-    expect(html).toContain("Поделитесь местом, которое стоит увидеть");
-    expect(html).toContain("Предложить место");
+    expect(html).not.toContain("Поделитесь местом, которое стоит увидеть");
+    expect(html).not.toContain("Мои места");
+    expect(html).not.toContain("Предложить место");
     expect(html).not.toContain('href="#/saved"');
     expect(html).not.toContain("Сохранённое");
+  });
+
+  it("shows the list and moderation status when a place has been proposed", () => {
+    const s = participant();
+    s.proposals = [{id:"p", name:"Маяк", description:"Вид на море", photo:"", city:"Сочи", status:"pending", reason:""}];
+    const html = renderProfile(s);
+    expect(html).toContain("Мои места");
+    expect(html).toContain("Маяк");
+    expect(html).toContain("На модерации");
+    expect(html).not.toContain("Предложить место");
+  });
+
+  it("offers registration only to guests and explains the prize chance to both audiences", () => {
+    for (const registered of [false, true]) {
+      const html = renderToStaticMarkup(<Info registered={registered} />);
+      expect(html).toContain("топ-100 участников");
+      expect(html).toContain("шанс выиграть путешествие по России");
+      expect(html.includes("Заполнить анкету")).toBe(!registered);
+      expect(html.includes("Заработать баллы")).toBe(registered);
+      expect(html.includes("registration-bonus")).toBe(!registered);
+    }
   });
 
   it("preserves historical results, favorites and photos across repeated profile renders", () => {
@@ -141,22 +170,23 @@ describe("K89-028: guest and participant profiles", () => {
     const before = structuredClone(s);
     const html = renderProfile(s);
 
-    expect(metric(html, "points")).toContain("<strong>17</strong>");
-    expect(metric(html, "rating")).toContain(
+    const tasks = renderTasks(s);
+    expect(metric(tasks, "points")).toContain("<strong>17</strong>");
+    expect(metric(tasks, "rating")).toContain(
       `<strong>№${leaderboard(s).find((p) => p.self)!.rank}</strong>`,
     );
-    expect(html).toContain('aria-label="Посещено регионов: 1 из 89"');
+    expect(tasks).toContain('aria-label="Посещено регионов: 1 из 89"');
     expect(html).not.toContain("<span>Посещено мест</span>");
     expect(html).not.toContain("<span>Пройдено маршрутов</span>");
     expect(html).toContain('href="#/photos"');
     expect(html).not.toContain("profile-photos-empty");
     expect(html).toContain('href="#/photos?photo=historical-visit"');
     expect(html).toContain('src="/synthetic-history.webp"');
-    expect(html).toContain("Первый шаг. Получено");
-    expect(html).toContain("Исследователь. 1 из 10 регионов");
-    for (const n of [1,5,10]) expect(html).toContain(`/images/achievements/profile/shield-${n}.svg`);
-    expect(html).not.toContain('class="achievement-count"');
-    expect(html).toContain("inset(90% 0 0)");
+    expect(tasks).toContain("Первый шаг. Получено");
+    expect(tasks).toContain("Исследователь. 1 из 10 регионов");
+    for (const n of [1,5,10]) expect(tasks).toContain(`/images/achievements/profile/shield-${n}.svg`);
+    expect(tasks).not.toContain('class="achievement-count"');
+    expect(tasks).toContain("inset(90% 0 0)");
     expect(html).not.toContain("Стать участником");
     expect(html).not.toContain('href="#/saved"');
     expect(renderProfile(s)).toBe(html);

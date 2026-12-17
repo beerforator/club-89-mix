@@ -1,27 +1,25 @@
 import { RegionSelect } from "./region-select";
 import { findRegion } from "../regions";
 import { CheckinPhoto } from "./checkin-photo";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { cities } from "../data";
 import {
-  emptyProfile,
   validateProfile,
   distanceMeters,
-  stats,
   type State,
   type Place,
   type Profile,
 } from "../domain";
 import { platform } from "../platform";
-import { csvCell, download } from "../repository";
+import { isMapLink, proposalAccept, proposalPhoto } from "../proposal";
 import { Action } from "../ui";
 export function Registration({
-  demo=false,
+  demo = false,
   initial,
   disabled,
   onSave,
 }: {
-  demo?:boolean;
+  demo?: boolean;
   initial: Profile;
   disabled: string[];
   onSave: (p: Profile) => void;
@@ -29,8 +27,8 @@ export function Registration({
   const [p, set] = useState({ ...initial }),
     [errors, err] = useState<Record<string, string>>({});
   const fields: [keyof Profile, string, string][] = [
-    ["firstName", "Имя", "text"],
     ["lastName", "Фамилия", "text"],
+    ["firstName", "Имя", "text"],
     ["patronymic", "Отчество, если есть", "text"],
     ["birthDate", "Дата рождения", "date"],
     ["region", "Регион проживания", "text"],
@@ -39,62 +37,94 @@ export function Registration({
     ["inn", "ИНН", "text"],
     ["snils", "СНИЛС", "text"],
   ];
-  const update = (key: keyof Profile, value: unknown) =>
+  const [loadingName, setLoadingName] = useState(false);
+  const update = (key: keyof Profile, value: unknown) => {
     set({ ...p, [key]: value });
+    err({ ...errors, [key]: "" });
+  };
+  async function fillName() {
+    setLoadingName(true);
+    try {
+      const user = await platform.user();
+      set((current) => ({
+        ...current,
+        ...(!disabled.includes("firstName") && { firstName: user.firstName }),
+        ...(!disabled.includes("lastName") && { lastName: user.lastName }),
+      }));
+      err((current) => ({ ...current, firstName: "", lastName: "", vk: "" }));
+    } catch {
+      err((current) => ({ ...current, vk: "Не удалось получить данные из VK, заполните поля вручную" }));
+    } finally {
+      setLoadingName(false);
+    }
+  }
+  const renderFields = (keys: (keyof Profile)[]) =>
+    fields
+      .filter(
+        ([k]) => keys.includes(k) && !disabled.includes(k) && (p.citizen || !["inn", "snils"].includes(k)),
+      )
+      .map(([key, label, type]) =>
+        key === "region" ? (
+          <RegionSelect
+            key={key}
+            value={p.region}
+            onChange={(value) => update("region", value)}
+            required={p.citizen}
+            error={errors.region}
+          />
+        ) : (
+          <label key={key}>
+            {label}
+            <input
+              type={type}
+              value={String(p[key])}
+              onChange={(e) => update(key, e.target.value)}
+              aria-invalid={!!errors[key]}
+            />
+            {errors[key] && <small className="error">{errors[key]}</small>}
+          </label>
+        ),
+      );
   return (
     <>
       <div className="page-title">
         <h1>Анкета участника</h1>
         <p>Для участия и сохранения вашего прогресса</p>
       </div>
-      <div className="detail-actions">
-        <Action
-          secondary
-          onClick={() =>
-            set({
-              ...emptyProfile,
-              firstName: "Алексей",
-              lastName: "Путешественник",
-              birthDate: "1995-06-15",
-              region: "Москва",
-              phone: "+79990000000",
-              email: "test@example.com",
-              inn: "500100732259",
-              snils: "11223344595",
-              consent: p.consent,
-            })
-          }
-        >
-          Заполнить демоданные
-        </Action>
-      </div>
       <form
-        className="paper form"
+        className="paper form registration"
         onSubmit={(e) => {
           e.preventDefault();
           const es = validateProfile(p, disabled);
-          if(demo) delete es.consent;
+          if (demo) delete es.consent;
           err(es);
-          if (!Object.keys(es).length)
-            onSave({ ...p, region: findRegion(p.region)?.name || p.region });
+          if (!Object.keys(es).length) onSave({ ...p, region: findRegion(p.region)?.name || p.region });
         }}
       >
+        {(!disabled.includes("firstName") || !disabled.includes("lastName")) && (
+          <button type="button" className="vk-fill" disabled={loadingName} onClick={fillName}>
+            {loadingName ? "Загружаем…" : "Заполнить имя и фамилию из VK"}
+          </button>
+        )}
+        {errors.vk && (
+          <small role="alert" className="error">
+            {errors.vk}
+          </small>
+        )}
+        {renderFields(["lastName", "firstName", "patronymic", "birthDate", "region"])}
+        {(!disabled.includes("phone") || !disabled.includes("email")) && <hr />}
+        {renderFields(["phone", "email"])}
+        <hr />
         <label>
           Вы гражданин РФ?
-          <select
-            value={String(p.citizen)}
-            onChange={(e) => update("citizen", e.target.value === "true")}
-          >
+          <select value={String(p.citizen)} onChange={(e) => update("citizen", e.target.value === "true")}>
             <option value="true">Да</option>
             <option value="false">Нет</option>
           </select>
         </label>
         {!p.citizen && (
           <>
-            <p>
-              Зарегистрироваться могут иностранные граждане, зарегистрированные
-              в РФ.
-            </p>
+            <p>Для участия иностранным гражданам нужна регистрация в РФ</p>
             <label className="check">
               <input
                 type="checkbox"
@@ -103,47 +133,20 @@ export function Registration({
               />
               У меня есть регистрация в РФ
             </label>
-            {errors.resident && (
-              <small className="error">{errors.resident}</small>
-            )}
+            {errors.resident && <small className="error">{errors.resident}</small>}
           </>
         )}
-        {fields
-          .filter(
-            ([k]) =>
-              !disabled.includes(k) &&
-              (p.citizen || !["inn", "snils"].includes(k)),
-          )
-          .map(([key, label, type]) =>
-            key === "region" ? (
-              <RegionSelect
-                key={key}
-                value={p.region}
-                onChange={(value) => update("region", value)}
-                required={p.citizen}
-                error={errors.region}
-              />
-            ) : (
-              <label key={key}>
-                {label}
-                <input
-                  type={type}
-                  value={String(p[key])}
-                  onChange={(e) => update(key, e.target.value)}
-                  aria-invalid={!!errors[key]}
-                />
-                {errors[key] && <small className="error">{errors[key]}</small>}
-              </label>
-            ),
-          )}
-        {!demo && <label className="check">
-          <input
-            type="checkbox"
-            checked={p.consent}
-            onChange={(e) => update("consent", e.target.checked)}
-          />
-          Сохранить данные анкеты на этом устройстве.
-        </label>}
+        {renderFields(["inn", "snils"])}
+        {!demo && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={p.consent}
+              onChange={(e) => update("consent", e.target.checked)}
+            />
+            Сохранить данные анкеты на этом устройстве
+          </label>
+        )}
         {errors.consent && <small className="error">{errors.consent}</small>}
         {errors.form && <p className="error">{errors.form}</p>}
         <button className="primary" type="submit">
@@ -153,34 +156,6 @@ export function Registration({
     </>
   );
 }
-function PhotoInput({ onChange }: { onChange: (data: string) => void }) {
-  const [error, setError] = useState("");
-  return (
-    <label>
-      Фотография (до 1 МБ)
-      <input
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          if (
-            !["image/jpeg", "image/png", "image/webp"].includes(f.type) ||
-            f.size > 1024 * 1024
-          ) {
-            setError("Выберите JPG, PNG или WebP размером до 1 МБ");
-            return;
-          }
-          setError("");
-          const r = new FileReader();
-          r.onload = () => onChange(String(r.result));
-          r.readAsDataURL(f);
-        }}
-      />
-      {error && <small className="error">{error}</small>}
-    </label>
-  );
-}
 export function Checkin({
   place,
   done,
@@ -188,10 +163,7 @@ export function Checkin({
 }: {
   place: Place;
   done: boolean;
-  onSubmit: (
-    photo: string,
-    coords: { lat: number; lon: number },
-  ) => Promise<void>;
+  onSubmit: (photo: string, coords: { lat: number; lon: number }) => Promise<void>;
 }) {
   const [photo, setPhoto] = useState(""),
     [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null),
@@ -206,8 +178,7 @@ export function Checkin({
       </div>
       <section className="paper form">
         <div className="info">
-          Для подтверждения посещения нужна фотография и позиция в пределах 500
-          метров от места.
+          Для подтверждения посещения нужна фотография и позиция в пределах 500 метров от места
         </div>
         <Action
           secondary
@@ -260,9 +231,7 @@ export function Checkin({
           </p>
         )}
         <CheckinPhoto onChange={setPhoto} />
-        {photo && (
-          <img className="upload-preview" src={photo} alt="Фото посещения" />
-        )}
+        {photo && <img className="upload-preview" src={photo} alt="Фото посещения" />}
         <Action
           disabled={!photo || !coords || busy || done}
           onClick={async () => {
@@ -287,11 +256,13 @@ export function ProposalForm({
 }: {
   demo?: boolean;
   onSave: (
-    v: Omit<State["proposals"][number], "id" | "status" | "reason">,
+    v: Pick<State["proposals"][number], "name" | "city" | "description" | "photo"> & { mapUrl: string },
   ) => void;
 }) {
   const [photo, setPhoto] = useState(""),
+    [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const upload = useRef(0);
   return (
     <>
       <div className="page-title">
@@ -304,20 +275,15 @@ export function ProposalForm({
           e.preventDefault();
           if (demo) return;
           const d = new FormData(e.currentTarget);
-          const lat = Number(d.get("lat")),
-            lon = Number(d.get("lon"));
-          if (!photo || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
-            setError("Добавьте фото и корректные координаты");
+          const name = String(d.get("name")).trim(),
+            city = String(d.get("city")).trim();
+          const description = String(d.get("description")).trim(),
+            mapUrl = String(d.get("mapUrl")).trim();
+          if (busy || !photo || !city || name.length < 3 || description.length < 15 || !isMapLink(mapUrl)) {
+            setError("Проверьте все поля и добавьте фото");
             return;
           }
-          onSave({
-            name: String(d.get("name")).trim(),
-            city: String(d.get("city")),
-            description: String(d.get("description")).trim(),
-            lat,
-            lon,
-            photo,
-          });
+          onSave({ name, city, description, mapUrl, photo });
         }}
       >
         <label>
@@ -326,7 +292,10 @@ export function ProposalForm({
         </label>
         <label>
           Город
-          <select name="city">
+          <select name="city" required defaultValue="">
+            <option value="" disabled>
+              Выберите город
+            </option>
             {cities.map((c) => (
               <option key={c.name}>{c.name}</option>
             ))}
@@ -336,330 +305,59 @@ export function ProposalForm({
           Чем интересно место?
           <textarea name="description" required minLength={15} />
         </label>
-        <div className="two-cols">
-          <label>
-            Широта
-            <input
-              name="lat"
-              type="number"
-              step="any"
-              required
-              min="-90"
-              max="90"
-            />
-          </label>
-          <label>
-            Долгота
-            <input
-              name="lon"
-              type="number"
-              step="any"
-              required
-              min="-180"
-              max="180"
-            />
-          </label>
-        </div>
-        <PhotoInput onChange={setPhoto} />
-        {photo && (
-          <img
-            className="upload-preview"
-            src={photo}
-            alt="Предложенное место"
+        <label>
+          Ссылка на место в Яндекс Картах
+          <input
+            name="mapUrl"
+            type="url"
+            required
+            inputMode="url"
+            onChange={(e) =>
+              e.target.setCustomValidity(
+                !e.target.value || isMapLink(e.target.value) ? "" : "Вставьте ссылку на Яндекс Карты",
+              )
+            }
           />
+        </label>
+        <label>
+          Фотография
+          <input
+            type="file"
+            required
+            accept={proposalAccept}
+            onChange={async (e) => {
+              const input = e.currentTarget,
+                file = input.files?.[0];
+              const id = ++upload.current;
+              setPhoto("");
+              setError("");
+              setBusy(!!file);
+              if (!file) return;
+              try {
+                const data = await proposalPhoto(file);
+                if (id === upload.current) setPhoto(data);
+              } catch (error) {
+                if (id === upload.current) {
+                  input.value = "";
+                  setError(error instanceof Error ? error.message : "Не удалось загрузить фото");
+                }
+              } finally {
+                if (id === upload.current) setBusy(false);
+              }
+            }}
+          />
+          {busy && <small role="status">Готовим фотографию…</small>}
+        </label>
+        {photo && <img className="upload-preview" src={photo} alt="Предложенное место" />}
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
         )}
-        {error && <p className="error">{error}</p>}
-        <button className="primary" type="submit" disabled={demo}>
+        <button className="primary" type="submit" disabled={demo || busy}>
           Отправить на модерацию
         </button>
       </form>
-    </>
-  );
-}
-export function Admin({
-  state: s,
-  save,
-}: {
-  state: State;
-  save: (v: State) => Promise<void>;
-}) {
-  const [reason, setReason] = useState(""),
-    [tab, setTab] = useState("moderation");
-  const st = stats(s);
-  const fields = [
-    "firstName",
-    "lastName",
-    "birthDate",
-    "region",
-    "phone",
-    "email",
-    "inn",
-    "snils",
-  ];
-  return (
-    <>
-      <div className="page-title">
-        <h1>Управление приложением</h1>
-        <p>Контент, модерация и участники</p>
-      </div>
-      <div className="detail-actions">
-        {[
-          ["moderation", "Модерация"],
-          ["content", "Контент"],
-          ["users", "Участники"],
-          ["settings", "Анкета"],
-        ].map(([k, l]) => (
-          <Action key={k} secondary={tab !== k} onClick={() => setTab(k)}>
-            {l}
-          </Action>
-        ))}
-      </div>
-      {tab === "moderation" && (
-        <>
-          <label>
-            Комментарий модератора
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Причина отклонения"
-            />
-          </label>
-          {s.proposals
-            .filter((p) => p.status === "pending")
-            .map((p) => (
-              <section className="paper" key={p.id}>
-                <h2>{p.name}</h2>
-                <p>
-                  {p.city} · {p.description}
-                </p>
-                <img
-                  className="upload-preview"
-                  src={p.photo}
-                  alt="Фото предложения"
-                />
-                <div className="detail-actions">
-                  <Action
-                    onClick={() =>
-                      save({
-                        ...s,
-                        proposals: s.proposals.map((x) =>
-                          x.id === p.id ? { ...x, status: "approved" } : x,
-                        ),
-                        places: [
-                          ...s.places,
-                          {
-                            id: "ugc-" + p.id,
-                            name: p.name,
-                            city: p.city,
-                            region:
-                              cities.find((c) => c.name === p.city)?.region ||
-                              p.city,
-                            category: "От участника",
-                            description: p.description,
-                            image: p.photo,
-                            lat: p.lat,
-                            lon: p.lon,
-                            published: true,
-                            source: "Участник К89",
-                          },
-                        ],
-                      })
-                    }
-                  >
-                    Опубликовать
-                  </Action>
-                  <Action
-                    secondary
-                    disabled={!reason.trim()}
-                    onClick={() =>
-                      save({
-                        ...s,
-                        proposals: s.proposals.map((x) =>
-                          x.id === p.id
-                            ? { ...x, status: "rejected", reason }
-                            : x,
-                        ),
-                      })
-                    }
-                  >
-                    Отклонить с причиной
-                  </Action>
-                </div>
-              </section>
-            ))}
-          {!s.proposals.some((p) => p.status === "pending") && (
-            <div className="empty">Новых предложений нет.</div>
-          )}
-        </>
-      )}
-      {tab === "content" &&
-        s.places.map((p) => (
-          <section className="paper" key={p.id}>
-            <label>
-              Название
-              <input
-                defaultValue={p.name}
-                onBlur={(e) => {
-                  if (e.target.value.trim())
-                    void save({
-                      ...s,
-                      places: s.places.map((x) =>
-                        x.id === p.id
-                          ? { ...x, name: e.target.value.trim() }
-                          : x,
-                      ),
-                    });
-                }}
-              />
-            </label>
-            <label>
-              Описание
-              <textarea
-                defaultValue={p.description}
-                onBlur={(e) =>
-                  void save({
-                    ...s,
-                    places: s.places.map((x) =>
-                      x.id === p.id ? { ...x, description: e.target.value } : x,
-                    ),
-                  })
-                }
-              />
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={p.published}
-                onChange={(e) =>
-                  save({
-                    ...s,
-                    places: s.places.map((x) =>
-                      x.id === p.id ? { ...x, published: e.target.checked } : x,
-                    ),
-                  })
-                }
-              />
-              Опубликовано
-            </label>
-          </section>
-        ))}
-      {tab === "users" && (
-        <>
-          <div className="paper">
-            <h2>
-              {s.profile
-                ? s.profile.firstName + " " + s.profile.lastName
-                : "Участник пока не зарегистрирован"}
-            </h2>
-            <p>
-              {st.points} баллов · {st.regions} регионов · {st.places} мест ·{" "}
-              {st.routes} маршрутов
-            </p>
-            <Action
-              disabled={!s.profile}
-              onClick={() => {
-                const p = s.profile!;
-                const rows = [
-                  [
-                    "Имя",
-                    "Фамилия",
-                    "Отчество",
-                    "Дата рождения",
-                    "Гражданин РФ",
-                    "Регион",
-                    "Телефон",
-                    "Email",
-                    "ИНН",
-                    "СНИЛС",
-                    "Открыто регионов",
-                    "Выполнено заданий",
-                    "Накоплено баллов",
-                    "Потрачено баллов",
-                    "Посещено мест",
-                    "Пройдено маршрутов",
-                  ],
-                  [
-                    p.firstName,
-                    p.lastName,
-                    p.patronymic,
-                    p.birthDate,
-                    p.citizen ? "Да" : "Нет",
-                    p.region,
-                    p.phone,
-                    p.email,
-                    p.inn,
-                    p.snils,
-                    st.regions,
-                    0,
-                    st.points,
-                    0,
-                    st.places,
-                    st.routes,
-                  ],
-                ];
-                download(
-                  "club89-demo-participants.csv",
-                  rows.map((r) => r.map(csvCell).join(";")).join("\r\n"),
-                );
-              }}
-            >
-              Выгрузить CSV
-            </Action>
-          </div>
-          {s.checkins.map((c) => (
-            <div className="paper" key={c.id}>
-              <strong>{s.places.find((p) => p.id === c.placeId)?.name}</strong>
-              <p>
-                {new Date(c.date).toLocaleString("ru-RU")} · +{c.points}
-              </p>
-              <img
-                className="upload-preview"
-                src={c.photo}
-                alt="Подтверждение посещения"
-              />
-            </div>
-          ))}
-        </>
-      )}
-      {tab === "settings" && (
-        <section className="paper">
-          <h2>Поля анкеты</h2>
-          <p>
-            Снимите отметку, чтобы исключить поле из формы. Существующие
-            значения не удаляются.
-          </p>
-          {fields.map((k) => (
-            <label className="check" key={k}>
-              <input
-                type="checkbox"
-                checked={!s.disabledFields.includes(k)}
-                onChange={(e) =>
-                  save({
-                    ...s,
-                    disabledFields: e.target.checked
-                      ? s.disabledFields.filter((x) => x !== k)
-                      : [...s.disabledFields, k],
-                  })
-                }
-              />
-              {
-                (
-                  {
-                    firstName: "Имя",
-                    lastName: "Фамилия",
-                    birthDate: "Дата рождения",
-                    region: "Регион",
-                    phone: "Телефон",
-                    email: "Email",
-                    inn: "ИНН",
-                    snils: "СНИЛС",
-                  } as Record<string, string>
-                )[k]
-              }
-            </label>
-          ))}
-        </section>
-      )}
     </>
   );
 }

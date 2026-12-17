@@ -26,19 +26,21 @@ describe("Package 4–5: guides and walk lifecycle", () => {
     expect(large).not.toContain("reward-badge");
     expect(large).toContain('class="route-count"');
   });
-  it("renders all six public walks as one feed without browsing conditions", () => {
-    const html = renderToStaticMarkup(<Walks {...props()} />);
+  it("renders all six public walks in a reusable list without extra controls", () => {
+    const p = props();
+    const html = renderToStaticMarkup(<Walks {...p} routes={p.s.routes} />);
     expect(html.match(/class="route-card compact"/g)).toHaveLength(6);
     expect(html).not.toContain("type=\"search\"");
     expect(html).not.toContain("Фильтры");
     expect(html).not.toContain("segmented");
   });
-  it("keeps each guide's place and walk IDs and links to the full walks feed", () => {
+  it("keeps each guide's place and walk IDs and links to routes in the catalogue", () => {
     const html = renderToStaticMarkup(<City {...props()} name="Пермь" />);
     expect(html).toContain('href="#/route/r2"');
     for (const id of ["p2-0", "p2-1"]) expect(html).toContain(`href="#/place/${id}"`);
-    expect(html).toContain('href="#/routes"');
-    expect(html).toContain("Все прогулки");
+    expect(html).toContain('href="#/regions?kind=routes"');
+    expect(html).not.toContain('href="#/routes"');
+    expect(html).not.toContain('class="route-cover"');
     expect(html).not.toContain("/routes?city=");
     expect(html).toContain("Чем заняться");expect(html).not.toContain("city-reading-2");
     expect(html).not.toContain('href="#/place/p0-0"');
@@ -50,6 +52,8 @@ describe("Package 4–5: guides and walk lifecycle", () => {
     expect(html).toContain('class="stop" href="#/place/p0-0"');
     expect(html).not.toContain('class="current-stop"');
     expect(html).not.toContain('aria-current="step"');
+    expect(html).toContain('class="reward-badge"><span class="reward-label">Не начат');
+    expect(html).not.toContain("Вы сейчас здесь");
     expect(p.s).toEqual(before);
   });
   it("separates old visits and completion from start, including a single-point walk", () => {
@@ -64,12 +68,17 @@ describe("Package 4–5: guides and walk lifecycle", () => {
     s.checkins.push({ ...s.checkins[0], id: "club-old", placeId: "club-arkhangelskoye" });
     html = renderToStaticMarkup(<RouteDetail {...props(s)} id="club-r0" />);
     expect(html).toContain("Маршрут пройден");
+    expect(html).toContain("reward-check");
     expect(html).not.toContain("Начать маршрут");
     expect(html).not.toContain('class="current-stop"');
     s.steps.r0 = 1;
     html = renderToStaticMarkup(<RouteDetail {...props(s)} id="r0" />);
     expect(html).toContain("ТОЧКА 2 ИЗ 2");
     expect(html).toContain('aria-current="step"');
+    expect(html).not.toContain("Вы сейчас здесь");
+    expect(html).toMatch(/<button[^>]*aria-current="step"[^>]*disabled/);
+    expect(html).toContain("В процессе");
+    expect(html).not.toContain("reward-star");
     expect(html).not.toContain('class="stop" href=');
   });
   it("exposes five correct capital/year choices and one direct guide", () => {

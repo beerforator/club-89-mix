@@ -17,6 +17,7 @@ function filledState(): State {
   const state = initialState();
   state.profile = demoProfile();
   state.onboarded = true;
+  state.demoChallenges = 5;
   state.steps = {r0: 1, r1: 1, "club-r0": 0};
   const ids = ["p0-0", "p0-1", "p1-0", "p2-0", "p4-0", "club-arkhangelskoye"];
   // Additional visits belong only to the filled demo session.

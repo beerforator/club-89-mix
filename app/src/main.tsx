@@ -1,11 +1,14 @@
 import { visitReward } from "./region-score";
 import {Trainer,CameraDemo} from "./features/trainer";
-import { RegionCatalog, RegionDetail, Capitals } from "./features/exploration";
+import { RegionCatalog, RegionDetail } from "./features/exploration";
 import {
   AchievementsScreen,
   RatingScreen,
   PointsScreen,
+  RegistrationReward,
+  TasksScreen,
 } from "./features/progress";
+import { saveProfile } from "./progress";
 import { CityMaterialScreen } from "./features/city-materials";
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -15,15 +18,14 @@ import { platform } from "./platform";
 import { LocalDemo, allowLocalDemo } from "./local-demo";
 import { ThemeProvider } from "./theme";
 import { Home } from "./features/home";
-import { Walks } from "./features/walks";
-import { Icon, Title, Action, go } from "./ui";
+import { Icon, Title, Action, Sheet, go } from "./ui";
 import {
   City,
   PlaceDetail,
   RouteDetail,
 } from "./features/travel";
-import { Registration, Checkin, ProposalForm, Admin } from "./features/forms";
-import { ProfileScreen, History, Photos, Info } from "./features/profile";
+import { Registration, Checkin, ProposalForm } from "./features/forms";
+import { ProfileScreen, Photos, Info } from "./features/profile";
 import { Onboarding } from "./features/onboarding";
 import "./style.css";
 const scrollPositions = new Map<string, number>();
@@ -37,8 +39,11 @@ function readPath() {
     history.replaceState(history.state, "", "#/");
     return "/";
   }
-  if (path.split("?")[0] === "/places") {
-    const next = "/regions" + (path.includes("?") ? "?" + path.split("?")[1] : "");
+  const [base, query] = path.split("?");
+  if (base === "/routes" || base === "/places") {
+    const params = new URLSearchParams(query);
+    params.set("kind", base.slice(1));
+    const next = "/regions?" + params;
     history.replaceState(history.state, "", "#" + next);
     return next;
   }
@@ -85,6 +90,8 @@ function App() {
   const [s, set] = useState<State | null>(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
+    [welcomePath, setWelcomePath] = useState<string | null>(null),
+    [proposalPrompt, setProposalPrompt] = useState(false),
     [intro, showIntro] = useState(false);
   const path = useHash(),
     base = path.split("?")[0];
@@ -158,8 +165,6 @@ function App() {
     content = (
       <RegionDetail key={base} code={base.slice(8)} s={s} favorite={favorite} />
     );
-  else if (base === "/capitals") content = <Capitals s={s} />;
-  else if (base === "/routes") content = <Walks {...props} />;
   else if (base.startsWith("/city/"))
     content = (
       <City
@@ -171,17 +176,17 @@ function App() {
     );
   else if (base.startsWith("/place/"))
     content = (
-      <PlaceDetail cameraDemo={!!demo} key={base} id={base.slice(7)} s={s} favorite={favorite} />
+      <PlaceDetail key={base} id={base.slice(7)} s={s} favorite={favorite} />
     );
   else if (base.startsWith("/route/"))
     content = <RouteDetail key={base} id={base.slice(7)} {...props} />;
   else if (base.startsWith("/material/"))
     content = <CityMaterialScreen id={base.slice(10)} s={s} />;
   else if (base === "/profile") content = <ProfileScreen s={s}/>;
+  else if (base === "/tasks") content = <TasksScreen s={s} />;
   else if (base === "/achievements") content = <AchievementsScreen s={s} />;
   else if (base === "/rating") content = <RatingScreen s={s} />;
   else if (base === "/points") content = <PointsScreen s={s} />;
-  else if (base === "/history") content = <History s={s} />;
   else if (base === "/photos")
     content = (
       <Photos
@@ -191,18 +196,21 @@ function App() {
         }
       />
     );
-  else if (base === "/info") content = <Info/>;
+  else if (base === "/info") content = <Info registered={!!s.profile} />;
   else if (base === "/register")
     content = (
       <>{trainer}<Registration key={role} demo={!!demo}
-        initial={s.profile || emptyProfile}
+        initial={s.profile || (role === "foreign" ? { ...emptyProfile, citizen: false } : emptyProfile)}
         disabled={s.disabledFields}
         onSave={(p) =>
           void safely(async () => {
-            await save({ ...s, profile: p });
-            setNotice("Анкета сохранена");
+            const { state, registered } = saveProfile(s, p);
+            await save(state);
             const next = new URLSearchParams(path.split("?")[1]).get("next");
-            go(next?.startsWith("/") ? next : "/profile");
+            const destination = next?.startsWith("/") ? next : "/profile";
+            if (registered) setWelcomePath(destination);
+            else setNotice("Анкета сохранена");
+            go(destination);
           })
         }
       />
@@ -266,15 +274,13 @@ function App() {
           alt="Горное озеро"
         />
         <p>
-          Для отправки предложения нужна анкета участника. После её заполнения
-          вы вернётесь к предложению места.
+          Заполните анкету, чтобы вернуться к предложению места
         </p>
         <Action onClick={() => go("/register?next=/propose")}>
           Заполнить анкету
         </Action>
       </>
     );
-  else if (base === "/admin") content = <Admin state={s} save={props.save} />;
   else
     content = (
       <>
@@ -282,18 +288,37 @@ function App() {
         <Action onClick={() => go("/")}>На главную</Action>
       </>
     );
-  const section = base.startsWith("/route")
-    ? "/routes"
-    : base.startsWith("/region") ||
-        base === "/capitals" ||
-        base.startsWith("/place") ||
-        base.startsWith("/city") ||
-        base.startsWith("/material")
-      ? "/regions"
-      : base === "/"
-        ? "/"
-        : "/profile";
+  const section = base === "/" ? "/" :
+    ["/tasks", "/achievements", "/points", "/rating"].includes(base) ? "/tasks" :
+    ["/route/", "/region", "/place/", "/city/", "/material/"].some(prefix => base.startsWith(prefix))
+      ? "/regions" : "/profile";
   const onboarding=!s.onboarded||intro;
+  const welcoming = welcomePath === path;
+  const finishIntro = async () => {
+    if (!s.onboarded) await save({ ...s, onboarded: true });
+    showIntro(false);
+  };
+  const propose = () => void safely(async () => {
+    if (welcoming) {
+      setWelcomePath(null);
+      // Remove the welcome dialog's history entry before opening another dialog.
+      if (!s.profile?.citizen) go(path);
+    }
+    if (!s.profile?.citizen) {
+      setProposalPrompt(true);
+      return;
+    }
+    if (onboarding) await finishIntro();
+    if (base === "/propose" && !welcoming) {
+      document.querySelector<HTMLInputElement>("#main-content form input")?.focus();
+    } else go("/propose");
+  });
+  const proposalButton = (
+    <button type="button" className="header-proposal" aria-label="Предложить место"
+      aria-haspopup={s.profile?.citizen ? undefined : "dialog"} onClick={propose}>
+      <Icon name="plus" />
+    </button>
+  );
   return (
     <div
       data-screen={onboarding?"/onboarding":base}
@@ -324,31 +349,41 @@ function App() {
               Назад
             </button>
           )}
+          {!welcoming && proposalButton}
         </header>
         <main id="main-content" className="content">
-          {onboarding ? <Onboarding onClose={()=>void safely(async()=>{
-            if(!s.onboarded) await save({...s,onboarded:true});showIntro(false);
-          })}/> : content}
+          {onboarding ? <Onboarding onClose={() => void safely(finishIntro)}/> : content}
         </main>
       </div>
-      {!onboarding && !(demo && base.startsWith("/checkin/")) && <nav className="bottom-nav" aria-label="Основная навигация">
-        {[
+      {!onboarding && base !== "/register" && !(demo && base.startsWith("/checkin/")) && <nav className="bottom-nav" aria-label="Основная навигация">
+        {([
           ["/", "home", "Главная"],
           ["/regions", "places", "Регионы"],
-          ["/routes", "routes", "Маршруты"],
+          ["/tasks", "tasks", "Задания"],
           ["/profile", "profile", "Профиль"],
-        ].map(([url, icon, label]) => (
+        ] as const).map(([url, icon, label]) => (
           <a
             key={url}
             href={"#" + url}
             aria-current={section === url ? "page" : undefined}
             className={section === url ? "active" : ""}
           >
-            <Icon name={icon as "home"} />
+            <Icon name={icon} />
             <span>{label}</span>
           </a>
         ))}
       </nav>}
+      {welcoming && <RegistrationReward onClose={() => setWelcomePath(null)} proposalButton={proposalButton} />}
+      {proposalPrompt && (
+        <Sheet title="Предложить место" onClose={() => setProposalPrompt(false)}>
+          <p>Чтобы предложить место, заполните анкету участника</p>
+          <Action onClick={() => void safely(async () => {
+            if (onboarding) await finishIntro();
+            setProposalPrompt(false);
+            go("/register?next=/propose");
+          })}>Заполнить анкету</Action>
+        </Sheet>
+      )}
       {notice && (
         <div className="toast" role="status">
           {notice}
@@ -356,7 +391,7 @@ function App() {
       )}
       {error && (
         <div className="toast error-toast" role="alert">
-          <span>{error}</span>
+          <span>{error.replace(/\.$/, "")}</span>
           <button
             className="icon-button"
             aria-label="Закрыть ошибку"

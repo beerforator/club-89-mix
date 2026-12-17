@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mkdir } from 'node:fs/promises';
-import { appStart, finishIntro } from './local-start.mjs';
+import { appStart, finishIntro, fillRegistration, dismissRegistrationReward } from './local-start.mjs';
 
 const {chromium} = await import(process.env.K89_PLAYWRIGHT_MODULE || 'playwright');
 const artifacts = process.env.K89_BROWSER_ARTIFACTS;
@@ -94,10 +94,10 @@ test('M067–069 · demo submission, archive redirects, silent viewfinder',async
      await p.goBack();await p.waitForURL(u=>u.hash==='#/routes');
    }
    await jump('/material/city-pdf-2');await p.getByText('Материал пока недоступен',{exact:true}).waitFor();
-   await jump('/place/p0-0');await btn('Обновить фото').click();const cam=p.locator('.camera-demo');await cam.waitFor();
+   await jump('/place/p3-0');await btn('Сделать фото').click();const cam=p.locator('.camera-demo');await cam.waitFor();
    assert.equal(await cam.locator('button:disabled').count(),2);assert.equal(await cam.getByText('Демонстрация камеры').count(),0);
-   assert.ok(await cam.evaluate(e=>e.querySelector('.camera-guide').getBoundingClientRect().bottom<e.querySelector('.camera-controls').getBoundingClientRect().top));await btn('Назад').click();await p.locator('[data-screen="/place/p0-0"]').waitFor();
-   const plain=new URL(appStart);plain.searchParams.set('demo','off');plain.hash='/register';await p.goto(plain.href);await finishIntro(p);await btn('Заполнить демоданные').click();await p.getByRole('checkbox',{name:/устройстве/}).check();await btn('Сохранить анкету').click();await p.locator('.member-profile').waitFor();await jump('/propose');assert.ok(await btn('Отправить на модерацию').isEnabled());
+   assert.ok(await cam.evaluate(e=>e.querySelector('.camera-guide').getBoundingClientRect().bottom<e.querySelector('.camera-controls').getBoundingClientRect().top));await btn('Назад').click();await p.locator('[data-screen="/place/p3-0"]').waitFor();
+   const plain=new URL(appStart);plain.searchParams.set('demo','off');plain.hash='/register';await p.goto(plain.href);await finishIntro(p);await fillRegistration(p);await p.getByRole('checkbox',{name:/устройстве/}).check();await btn('Сохранить анкету').click();await dismissRegistrationReward(p);await p.locator('.member-profile').waitFor();await jump('/propose');assert.ok(await btn('Отправить на модерацию').isEnabled());
  }finally{await browser.close()}
 });
 

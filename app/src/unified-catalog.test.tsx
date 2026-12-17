@@ -2,13 +2,70 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { initialState, cities } from "./data";
 import { emptyProfile } from "./domain";
-import { emptyConditions, initialConditions, cleanConditions, unifiedCatalog } from "./unified-catalog";
+import {
+  emptyConditions, initialConditions, cleanConditions, catalogFilters, unifiedCatalog,
+  defaultCatalogSort, nearestPlaces, sortCatalog,
+} from "./unified-catalog";
 import { guideContent } from "./guides";
 import { placePhotos, regionPhotos, isThematicPlace } from "./place-photos";
 import { PlaceCard, PlaceDetail, RouteDetail } from "./features/travel";
 import { PhotoGallery } from "./features/photo-gallery";
 const noop = () => {};
 describe("Stage 6: direct catalogue results", () => {
+  it("orders by nearest published place or route start and keeps empty regions last", () => {
+    const s = initialState();
+    const origin = { lat: 54.984, lon: 73.367 };
+    Object.assign(s.places[1], origin); // Smolensk's second stop shares the test location.
+    s.places.push({ ...s.places[1], published: false, id: "hidden" });
+    const nearbyIds = nearestPlaces(s, origin);
+    expect(nearbyIds).not.toContain("hidden");
+    const result = unifiedCatalog(s, { ...emptyConditions, query: "о" });
+    const sorted = sortCatalog(s, result, { regions: "nearby", routes: "nearby", places: "nearby", nearbyIds });
+    expect(sorted.places[0].id).toBe("p0-1");
+    expect(sorted.routes[0].id).toBe("r1");
+    const all = sortCatalog(s, unifiedCatalog(s, emptyConditions), { ...defaultCatalogSort, regions: "nearby", nearbyIds });
+    expect(all.regions[0].code).toBe("67");
+    expect(all.regions.slice(6).every((r) => !r.places.length)).toBe(true);
+  });
+
+  it("uses only remaining rewards and keeps filters, source order and visits intact", () => {
+    const s = initialState();
+    s.profile = { ...emptyProfile };
+    s.checkins = [{ id: "visit", placeId: "p0-0", photo: "", date: "2026-01-01", points: 25 }];
+    const before = structuredClone(s);
+    const result = unifiedCatalog(s, { ...emptyConditions, youth: true });
+    const sorted = sortCatalog(s, result, { regions: "points", routes: "points", places: "points" });
+    expect(sorted.regions.at(-1)?.code).toBe("67");
+    expect(sorted.routes.at(-1)?.id).toBe("r0");
+    expect(sorted.places.at(-1)?.id).toBe("p0-0");
+    expect(sorted.places).toHaveLength(result.places.length);
+    expect(sortCatalog(s, result, defaultCatalogSort)).toEqual(result);
+    expect(result.places[0].id).toBe("p0-0");
+    expect(s).toEqual(before);
+    s.profile = null;
+    expect(sortCatalog(s, result, { ...defaultCatalogSort, places: "points" }).places).toEqual(result.places);
+  });
+
+  it("retains the region across tabs and discards incompatible city and youth filters", () => {
+    const s = initialState();
+    for (const kind of ["all", "places", "routes"] as const) {
+      const filter = catalogFilters(s, { ...emptyConditions, kind, region: "Омская область", city: "Омск" });
+      expect(filter.cities).toEqual(["Омск"]);
+      expect(filter.capitals).toEqual(["Омск"]);
+      expect(filter.value).toMatchObject({ kind, region: "Омская область", city: "Омск" });
+    }
+    s.places.push({ ...s.places[0], id: "kazan", region: "Республика Татарстан", city: "Казань" });
+    const filter = catalogFilters(s, { ...emptyConditions, kind: "routes", region: "Республика Татарстан",
+      youth: true, guideCity: "Омск" });
+    expect(filter.cities).toEqual(["Казань"]);
+    expect(filter.capitals).toEqual([]);
+    expect(filter.hasRoutes).toBe(false);
+    expect(filter.value).toMatchObject({ kind: "all", city: "", youth: false, guideCity: "" });
+    const empty = catalogFilters({ ...s, routes: [] }, { ...emptyConditions, region: "Омская область" });
+    expect(empty.hasRoutes).toBe(false);
+    expect(empty.capitals).toEqual(["Омск"]);
+  });
+
   it("hides old route visits from a guest while retaining the current step and participant view", () => {
     const s=initialState();s.profile={...emptyProfile};s.steps={r0:0};
     s.checkins=[{id:"old",placeId:"p0-0",photo:"synthetic",date:"2024-01-01",points:17}];
@@ -80,14 +137,20 @@ describe("Stage 6: direct catalogue results", () => {
     expect(renderToStaticMarkup(<PhotoGallery images={[]} name="Место" />)).not.toContain('aria-label="Фото 2"');
     expect(renderToStaticMarkup(<PhotoGallery images={["/a.webp","/b.webp"]} name="Регион" />)).toContain('aria-label="Фото 2"');
   });
-  it("uses one stable place link and hides personal visits and external rewards for guests", () => {
+  it("shows the catalogue reward to guests and replaces it only for a participant's own visit", () => {
     const s=initialState(),p=s.places[0];s.checkins=[{id:"old",placeId:p.id,photo:"synthetic",date:"2024-01-01",points:25}];
     const render=()=>renderToStaticMarkup(<PlaceCard p={p} s={s} favorite={noop} />);
     let html=render();expect(html.match(/href="#\/place\/p0-0"/g)).toHaveLength(1);expect(html).toContain('data-focus-id="place-card-p0-0"');
     expect(html).not.toContain("Посещение засчитано");expect(html).not.toContain("25 баллов");expect(html).toContain(cities[0].image);expect(html).toContain("Иллюстративная обложка");
-    s.profile={...emptyProfile};html=render();expect(html).toContain("Выполнено");
+    expect(html).toContain('<span class="reward-label">25</span>');
+    expect(html).not.toContain("Уже были");
+    expect(renderToStaticMarkup(<PlaceCard inCity p={p} s={s} favorite={noop} />)).not.toContain("reward-badge");
+    s.profile={...emptyProfile};html=render();expect(html).toContain("Уже были");
+    expect(html).not.toContain("reward-star");
+    expect(renderToStaticMarkup(<PlaceCard p={s.places[1]} s={s} favorite={noop} />))
+      .toContain('<span class="reward-label">25</span>');
     s.profile=null;const detail=renderToStaticMarkup(<PlaceDetail id={p.id} s={s} favorite={noop} />);
-    expect(detail).not.toContain("✓ Посещение засчитано");expect(detail).not.toContain("1 из 2 мест");expect(detail).toContain('<svg class="reward-star"');expect(detail).toContain('<span class="reward-label">25</span>');
+    expect(detail).toContain("Ещё не были");expect(detail).not.toContain("Уже были");expect(detail).not.toContain("1 из 2 мест");expect(detail).toContain('<svg class="reward-star"');expect(detail).toContain('<span class="reward-label">25</span>');
   });
   it("M045 shows one award before the title, completion for the member and no award for an archived place", () => {
     const s=initialState(), p=s.places[0];
@@ -99,8 +162,42 @@ describe("Stage 6: direct catalogue results", () => {
     expect(html).not.toContain('class="context-links"');
     expect(html.match(/class="reward-badge"/g)).toHaveLength(1);
     s.checkins=[{id:"visit",placeId:p.id,photo:"synthetic",date:"2024-01-01",points:25}];
-    expect(render()).toContain("Выполнено"); expect(render()).toContain("reward-check");
+    const visited = render();
+    expect(visited).toContain("Уже были");
+    expect(visited).toContain("reward-check");
+    expect(visited).toContain("Как добраться?");
+    expect(visited).not.toMatch(/Сделать фото|Обновить фото|Ранее загруженное фото|Посещение засчитано/);
+    expect(visited).not.toContain('src="synthetic"');
+    expect(html).toContain("Сделать фото");
     p.published=false; html=render();
     expect(html).not.toContain('class="reward-badge"'); expect(html).toContain("Место снято с публикации"); expect(html).not.toContain("Об этом месте и баллах");
+  });
+});
+
+describe("Regions with routes", () => {
+  it("uses the route filter instead of remembered geography and keeps only published walks", () => {
+    const s = initialState();
+    const filter = initialConditions("/regions?kind=routes", { city: "Омск" });
+    const result = unifiedCatalog(s, filter);
+    expect(result.routes).toHaveLength(6);
+    expect(result.active).toBe(true);
+    expect(result.places).toEqual([]);
+    expect(result.regions).toEqual([]);
+    s.places[0].published = false;
+    expect(unifiedCatalog(s, filter).routes.map(r => r.id)).not.toContain("r0");
+    expect(cleanConditions({ kind: "unknown" })).toEqual(emptyConditions);
+  });
+  it("finds routes by name or stop and intersects geography, theme and guide membership", () => {
+    const s = initialState();
+    const ids = (conditions: Partial<typeof emptyConditions>) =>
+      unifiedCatalog(s, { ...emptyConditions, ...conditions }).routes.map(r => r.id);
+    expect(ids({ query: "легенды" })).toEqual(["r0"]);
+    expect(ids({ query: "блонье" })).toEqual(["r0"]);
+    expect(ids({ kind: "places", query: "блонье" })).toEqual([]);
+    expect(ids({ kind: "routes", youth: true })).toHaveLength(5);
+    expect(ids({ kind: "routes", region: "Москва" })).toEqual(["r4"]);
+    expect(ids({ kind: "routes", category: "Прогулка", city: "Красногорск" })).toEqual([]);
+    expect(ids({ kind: "routes", youth: true, guideCity: "Пермь", query: "Камы" })).toEqual(["r2"]);
+    expect(ids({ kind: "routes", youth: true, guideCity: "Пермь", query: "Омск" })).toEqual([]);
   });
 });

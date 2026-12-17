@@ -5,6 +5,7 @@ import {
   achievements,
   leaderboard,
   pointEntries,
+  saveProfile,
   synchronizeProgress,
   totalPoints,
 } from "./progress";
@@ -22,6 +23,24 @@ function participant(): State {
     disabledFields: ["birthDate", "phone", "email", "region", "inn", "snils"],
   };
 }
+it("awards registration once without counting a visit or a region", () => {
+  const guest = initialState();
+  const profile = participant().profile!;
+  const date = "2026-12-16T10:00:00Z";
+  const { state, registered } = saveProfile(guest, profile, date);
+  expect(registered).toBe(true);
+  expect(stats(state)).toEqual({ points: 100, regions: 0, places: 0, routes: 0 });
+  expect(leaderboard(state).find((p) => p.self)?.points).toBe(100);
+  expect(achievements(state).some((a) => a.earned)).toBe(false);
+  const edited = saveProfile(synchronizeProgress(state), { ...profile, firstName: "Иван" });
+  expect(edited.registered).toBe(false);
+  expect(edited.state.profile?.firstName).toBe("Иван");
+  expect(pointEntries(edited.state)).toEqual([expect.objectContaining({kind:"registration", amount:100, date})]);
+  expect(saveProfile({ ...state, profile: null }, profile).registered).toBe(false);
+  expect(totalPoints(saveProfile(participant(), profile).state)).toBe(0);
+  expect(totalPoints(guest)).toBe(0);
+});
+
 it("migrates historical amounts, dates and names once without changing unrelated data", () => {
   const s = participant();
   s.favorites = [s.places[0].id];
@@ -154,4 +173,19 @@ it("does not invent a date or restore the demo tariff over historical data", () 
       checkins: next.checkins.map((c) => ({ ...c, points: 25 })),
     }),
   ).toBe(10);
+});
+
+it("ranks each audience by its selected metric, independent of route visits", () => {
+  const s = participant();
+  s.demoChallenges = 5;
+  const before = structuredClone(s);
+  const friends = leaderboard(s, { scope: "friends", sort: "challenges" });
+  expect(friends.every(p => p.self || p.friend)).toBe(true);
+  expect(friends.find(p => p.self)?.rank).toBe(2);
+  expect(friends.map(p => p.challenges)).toEqual([6, 5, 3, 2, 1]);
+  const all = leaderboard(s, { scope: "all", sort: "regions" });
+  expect(all.filter(p => p.regions === 3).map(p => p.rank)).toEqual([3, 3]);
+  expect(all.find(p => p.self)?.rank).toBe(8);
+  expect(leaderboard(initialState(), { scope: "friends", sort: "points" })).toEqual([]);
+  expect(s).toEqual(before);
 });

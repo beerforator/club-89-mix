@@ -1,4 +1,4 @@
-import { finishIntro, ordinaryStart } from "./local-start.mjs";
+import { finishIntro, ordinaryStart, fillRegistration, dismissRegistrationReward } from "./local-start.mjs";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { after, test } from "node:test";
@@ -81,7 +81,7 @@ for(const width of [320,375,390]) for(const theme of ["dark","light"]) test(`Pac
     await confirmVisit(p,"p0-0");const saved=await state(p);assert.equal(saved.checkins.length,2);assert.equal(saved.ledger.length,2);assert.equal(saved.ledger.reduce((n,e)=>n+e.amount,0),42);assert.deepEqual(saved.favorites,["p0-1"]);
     await jump(p,"/route/r0");await expect(p.locator(".route-progress strong")).toHaveText("Маршрут пройден");await expect(p.getByRole("button",{name:"Начать маршрут",exact:true})).toHaveCount(0);
     await jump(p,"/route/shared-walk");await expect(p.locator(".route-progress strong")).toHaveText("Маршрут пройден");await expect(p.locator(".current-stop")).toHaveCount(0);
-    await jump(p,"/place/p0-1");await expect(p.getByRole("button",{name:"Посещение засчитано",exact:true})).toBeDisabled();await p.reload();assert.deepEqual(await state(p),saved);
+    await jump(p,"/place/p0-1");await expect(p.locator(".detail-actions > *")).toHaveText(["Как добраться?"]);await p.reload();assert.deepEqual(await state(p),saved);
     await confirmVisit(p,"club-arkhangelskoye");await jump(p,"/route/club-r0");await expect(p.locator(".route-progress strong")).toHaveText("Маршрут пройден");await expect(p.getByRole("button",{name:"Начать маршрут",exact:true})).toHaveCount(0);
     const final=await state(p);assert.equal(final.checkins.length,3);assert.equal(final.ledger.reduce((n,e)=>n+e.amount,0),67);await capture(p,name+"-single-complete");
     checks.push("old out-of-order visit before start, shared IDs complete both walks, old 17+new 25=42 once, single old/unstarted completion, photo/history/steps retained");
@@ -94,7 +94,7 @@ test("Walk errors and retry preserve start, photo and a single award",async()=>{
   try{
     await p.goto(ordinaryStart+"#/place/p0-0");await finishIntro(p);await expect(p.getByRole("dialog")).toHaveCount(0);
     await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await p.getByRole("dialog").getByRole("button",{name:"Стать участником"}).click();await ready(p,"/register");await back(p,"/place/p0-0");
-    await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await p.getByRole("button",{name:"Заполнить демоданные",exact:true}).click();await p.getByLabel("Сохранить данные анкеты на этом устройстве.").check();await p.getByRole("button",{name:"Сохранить анкету",exact:true}).click();await ready(p,"/checkin/p0-0");
+    await p.getByRole("button",{name:"Сделать фото",exact:true}).click();await p.getByRole("dialog").getByRole("button",{name:"Стать участником"}).click();await fillRegistration(p);await p.getByLabel("Сохранить данные анкеты на этом устройстве").check();await p.getByRole("button",{name:"Сохранить анкету",exact:true}).click();await dismissRegistrationReward(p);await ready(p,"/checkin/p0-0");
     await p.locator('input[type="file"]').setInputFiles({name:"bad.txt",mimeType:"text/plain",buffer:Buffer.from("synthetic invalid file")});await expect(p.getByRole("alert")).toContainText("JPG");await expect(p.getByRole("button",{name:"Подтвердить посещение",exact:true})).toBeDisabled();
     await p.locator('input[type="file"]').setInputFiles(image);
     await p.evaluate(async()=>{const {platform}=await import("/src/platform.ts");platform.location=async()=>{throw Error("Синтетический отказ геопозиции")};});
@@ -103,10 +103,10 @@ test("Walk errors and retry preserve start, photo and a single award",async()=>{
     await p.getByRole("button",{name:"Закрыть ошибку",exact:true}).click();await p.getByRole("button",{name:"Выбрать точку у места",exact:true}).click();
     await p.evaluate(()=>{const original=IDBDatabase.prototype.transaction;IDBDatabase.prototype.transaction=function(...args){if(args[1]==="readwrite"){IDBDatabase.prototype.transaction=original;throw Error("synthetic write refusal")};return original.apply(this,args)};});
     await p.getByRole("button",{name:"Подтвердить посещение",exact:true}).click();await expect(p.getByRole("alert").last()).toContainText("Не удалось сохранить");assert.equal((await state(p)).checkins.length,0);await expect(p.locator(".upload-preview")).toBeVisible();
-    await p.getByRole("button",{name:"Закрыть ошибку",exact:true}).click();await p.getByRole("button",{name:"Подтвердить посещение",exact:true}).click();await ready(p,"/profile");const saved=await state(p);assert.equal(saved.checkins.length,1);assert.equal(saved.ledger.length,1);
+    await p.getByRole("button",{name:"Закрыть ошибку",exact:true}).click();await p.getByRole("button",{name:"Подтвердить посещение",exact:true}).click();await ready(p,"/profile");const saved=await state(p);assert.equal(saved.checkins.length,1);assert.deepEqual(saved.ledger.map(e=>e.amount),[100,25]);
     await jump(p,"/route/r0");await p.evaluate(()=>{const original=IDBDatabase.prototype.transaction;IDBDatabase.prototype.transaction=function(...args){if(args[1]==="readwrite"){IDBDatabase.prototype.transaction=original;throw Error("synthetic start refusal")};return original.apply(this,args)};});
     await p.getByRole("button",{name:"Начать маршрут",exact:true}).click();await expect(p.getByRole("alert")).toContainText("Не удалось сохранить");assert.equal((await state(p)).steps.r0,undefined);
     await p.getByRole("button",{name:"Закрыть ошибку",exact:true}).click();await p.getByRole("button",{name:"Начать маршрут",exact:true}).click();await expect(p.locator(".current-stop>small")).toHaveText("ТОЧКА 1 ИЗ 2");assert.equal((await state(p)).checkins.length,1);
-    if(out)await writeFile(`${out}/errors.json`,JSON.stringify({guestCancelNext:"pass",badPhoto:"pass",deniedGeo:"pass",radius:"pass",writeRetry:"pass",startRetry:"pass",checkins:1,ledgerEntries:1},null,2));
+    if(out)await writeFile(`${out}/errors.json`,JSON.stringify({guestCancelNext:"pass",badPhoto:"pass",deniedGeo:"pass",radius:"pass",writeRetry:"pass",startRetry:"pass",checkins:1,ledgerEntries:2},null,2));
   }catch(error){await capture(p,"errors-failure");throw error;}finally{await c.close();}
 });
