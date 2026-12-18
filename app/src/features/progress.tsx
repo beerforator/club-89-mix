@@ -3,6 +3,7 @@ import { stats, type State } from "../domain";
 import { visitReward } from "../region-score";
 import {
   achievements,
+  type Achievement,
   leaderboard,
   defaultRating,
   type RatingFilters,
@@ -16,7 +17,6 @@ import { Action, Empty, Icon, RegionProgress, Section, Sheet, Title, go, plural 
 import { SortButton } from "./sort-button";
 import { RewardIcon } from "./region-score";
 
-type Achievement = ReturnType<typeof achievements>[number];
 const regionWord = (n: number) => plural(n, ["регион", "региона", "регионов"]);
 function dateLabel(date: string | null) {
   return date && Number.isFinite(Date.parse(date))
@@ -140,34 +140,51 @@ function AchievementDetails({ a, onClose }: { a: Achievement; onClose: () => voi
     </Sheet>
   );
 }
-export function RegistrationReward({ onClose, proposalButton }: { onClose: () => void; proposalButton: ReactNode }) {
+export function RewardScreen({ achievement, onClose, proposalButton }: {
+  achievement?: Achievement;
+  onClose: () => void;
+  proposalButton: ReactNode;
+}) {
   function open(path: string) {
     onClose();
     go(path);
   }
+  if (achievement) return (
+    <Sheet fullScreen title="Новое достижение!" onClose={onClose}>
+      {(close) => <>
+        {proposalButton}
+        <div className="welcome-reward earned-reward">
+          <div className="welcome-prize">
+            <Badge a={achievement} large />
+          </div>
+          <h3>{achievement.name}</h3>
+          <p>{achievement.target === 1
+            ? "Открыт первый регион"
+            : `Открыто ${achievement.target} ${regionWord(achievement.target)}`}</p>
+          <span className="task-reward"><RewardIcon />+{visitReward} баллов за посещение</span>
+        </div>
+        <div className="welcome-actions">
+          <Action onClick={close}>Продолжить</Action>
+          <Action secondary onClick={() => open("/achievements")}>Мои достижения</Action>
+        </div>
+      </>}
+    </Sheet>
+  );
   return (
-    <Sheet fullScreen title="Добро пожаловать в Клуб 89!" onClose={onClose}>
+    <Sheet
+      fullScreen
+      title="Добро пожаловать в Клуб 89!"
+      heading={<>
+        Добро пожаловать в
+        <img className="brand" src="/images/figma/club89-logo.webp" alt="Клуб 89!" width="1100" height="178" />
+      </>}
+      onClose={onClose}
+    >
       {proposalButton}
-      <div className="achievement-detail welcome-reward">
-        <span className="achievement-art earned" aria-hidden="true">
-          <svg viewBox="0 0 104 111" fill="none">
-            <defs>
-              <clipPath id="welcome-shield">
-                <path d="M11 0h82q11 0 11 11v48a52 52 0 1 1-104 0V11Q0 0 11 0Z" />
-              </clipPath>
-            </defs>
-            <g clipPath="url(#welcome-shield)">
-              <path fill="#323078" d="M0 0h104v111H0z" />
-              <circle fill="#ffce98" cx="74" cy="64" r="14" />
-              <path fill="#ad9bff" d="M0 68 26 46 51 71 61 62 82 80 104 54v57H0Z" />
-              <path fill="#7360e7" d="m0 57 28 25 17-16 20 16 27-16 12 10v35H0Z" />
-              <path fill="#95e6df" d="M0 72q16 13 53 18t45 21H0Z" />
-              <path fill="#413799" d="M20 111q12-13 36-15t48-16v31Z" />
-            </g>
-          </svg>
-          <b>+{registrationReward}</b>
-          <span className="achievement-check">✓</span>
-        </span>
+      <div className="welcome-reward">
+        <div className="welcome-prize" aria-hidden="true">
+          <strong><RewardIcon />+{registrationReward}</strong>
+        </div>
         <p>Ты уже на шаг ближе к большому путешествию! За регистрацию мы начислили тебе первые {registrationReward} баллов</p>
         <p>Открывай новые места и маршруты, выполняй задания, поднимайся в рейтинге и войди в топ-100, чтобы получить шанс выиграть путешествие по России</p>
       </div>

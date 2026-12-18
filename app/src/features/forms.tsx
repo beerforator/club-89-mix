@@ -11,6 +11,7 @@ import {
   type Profile,
 } from "../domain";
 import { platform } from "../platform";
+import { demoRegistration } from "../local-demo";
 import { isMapLink, proposalAccept, proposalPhoto } from "../proposal";
 import { Action } from "../ui";
 export function Registration({
@@ -38,6 +39,13 @@ export function Registration({
     ["snils", "СНИЛС", "text"],
   ];
   const [loadingName, setLoadingName] = useState(false);
+  const visibleField = (key: string) =>
+    !disabled.includes(key) && (p.citizen || !["inn", "snils"].includes(key));
+  function fillDemo() {
+    const values = Object.entries(demoRegistration).filter(([key]) => visibleField(key));
+    set({ ...p, ...Object.fromEntries(values) });
+    err({});
+  }
   const update = (key: keyof Profile, value: unknown) => {
     set({ ...p, [key]: value });
     err({ ...errors, [key]: "" });
@@ -60,9 +68,7 @@ export function Registration({
   }
   const renderFields = (keys: (keyof Profile)[]) =>
     fields
-      .filter(
-        ([k]) => keys.includes(k) && !disabled.includes(k) && (p.citizen || !["inn", "snils"].includes(k)),
-      )
+      .filter(([k]) => keys.includes(k) && visibleField(k))
       .map(([key, label, type]) =>
         key === "region" ? (
           <RegionSelect
@@ -91,6 +97,11 @@ export function Registration({
         <h1>Анкета участника</h1>
         <p>Для участия и сохранения вашего прогресса</p>
       </div>
+      {demo && (
+        <Action secondary disabled={loadingName} onClick={fillDemo}>
+          Заполнить демоданные
+        </Action>
+      )}
       <form
         className="paper form registration"
         onSubmit={(e) => {

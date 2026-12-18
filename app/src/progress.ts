@@ -105,6 +105,15 @@ export function achievements(s: State) {
   });
 }
 
+export type Achievement = ReturnType<typeof achievements>[number];
+
+// One check-in can add at most one region. Include historical awards on both sides.
+export function unlockedByVisit(before: State, after: State): Achievement | undefined {
+  if (after.checkins.length <= before.checkins.length) return;
+  const earned = new Set(achievements(before).filter((a) => a.earned).map((a) => a.id));
+  return achievements(after).find((a) => a.earned && !earned.has(a.id));
+}
+
 export type RankedParticipant = {
   id: string;
   name: string;

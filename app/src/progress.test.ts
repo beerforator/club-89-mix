@@ -8,6 +8,7 @@ import {
   saveProfile,
   synchronizeProgress,
   totalPoints,
+  unlockedByVisit,
 } from "./progress";
 
 const photo = "data:image/png;base64,aGVsbG8=";
@@ -83,6 +84,19 @@ it("check-in updates ledger, award, profile and rank together; repeats fail", ()
   expect(after.points).toBe(stats(next).points);
   expect(() => addCheckin(next, p.id, photo, p)).toThrow("уже засчитано");
   expect(synchronizeProgress(next).pointLedger).toHaveLength(1);
+});
+it("celebrates only newly earned region milestones, including a visit after importing old check-ins", () => {
+  let s = participant();
+  for (const [i, id] of ["p0-0", "p0-1", "p1-0", "p2-0", "p3-0", "p4-0"].entries()) {
+    const place = s.places.find((p) => p.id === id)!;
+    const next = addCheckin(s, id, photo, place);
+    const expected = i === 0 ? "regions-1" : i === 5 ? "regions-5" : undefined;
+    expect(unlockedByVisit(s, next)?.id).toBe(expected);
+    expect(unlockedByVisit({ ...s, awards: [] }, next)?.id).toBe(expected);
+    expect(unlockedByVisit(next, synchronizeProgress(next))).toBeUndefined();
+    s = next;
+  }
+  expect(totalPoints(s)).toBe(150);
 });
 it("does not award a new region for another place in the same region or a route step", () => {
   let s = participant();

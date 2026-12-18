@@ -8,10 +8,13 @@ export const allowLocalDemo = (dev: boolean, platform: string, host: string) =>
     (dev && ["localhost", "127.0.0.1", "::1", "[::1]"].includes(host))
   );
 
+export const demoRegistration = {
+  firstName: "Алексей", lastName: "Путешественник", birthDate: "1995-06-15",
+  region: "Москва", phone: "+79990000000", email: "test@example.com",
+  inn: "500100732259", snils: "11223344595",
+};
 const demoProfile = () => ({
-      ...emptyProfile, firstName: "Демо", lastName: "Участник", birthDate: "1995-06-15",
-      region: "Москва", phone: "+79990000000", email: "test@example.com",
-      inn: "500100732259", snils: "11223344595", consent: true,
+  ...emptyProfile, ...demoRegistration, firstName: "Демо", lastName: "Участник", consent: true,
 });
 function filledState(): State {
   const state = initialState();

@@ -14,14 +14,14 @@ import {
   Title,
   go,
 } from "../ui";
-export function ProfileScreen({ s }: { s: State }) {
+export function ProfileScreen({ s, foreign = false }: { s: State; foreign?: boolean }) {
   const heading = <div className="profile-heading"><h1>Профиль</h1><ThemeButton /></div>;
   const form = (
     <a className="profile-form-link" href="#/register">
       <Icon name="form" />Моя анкета<Icon name="arrow" />
     </a>
   );
-  if (!s.profile) return <>{heading}{form}<Onboarding embedded onClose={() => go("/register")} /></>;
+  if (!s.profile) return <>{heading}{foreign && form}<Onboarding embedded onClose={() => go("/register")} /></>;
   const name = [s.profile.firstName, s.profile.lastName].filter(Boolean).join(" ");
   return (
     <div className="member-profile">

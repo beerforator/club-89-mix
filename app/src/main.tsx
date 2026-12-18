@@ -5,10 +5,10 @@ import {
   AchievementsScreen,
   RatingScreen,
   PointsScreen,
-  RegistrationReward,
+  RewardScreen,
   TasksScreen,
 } from "./features/progress";
-import { saveProfile } from "./progress";
+import { saveProfile, unlockedByVisit, type Achievement } from "./progress";
 import { CityMaterialScreen } from "./features/city-materials";
 import React, { useEffect, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -90,7 +90,7 @@ function App() {
   const [s, set] = useState<State | null>(null),
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
-    [welcomePath, setWelcomePath] = useState<string | null>(null),
+    [reward, setReward] = useState<{ path: string; achievement?: Achievement } | null>(null),
     [proposalPrompt, setProposalPrompt] = useState(false),
     [intro, showIntro] = useState(false);
   const path = useHash(),
@@ -156,6 +156,18 @@ function App() {
       }),
     );
   const props = { s, save: (n: State) => safely(() => save(n)), favorite };
+  const saveVisit = async (next: State, destination: string) => {
+    await save(next);
+    const achievement = unlockedByVisit(s, next);
+    if (achievement) {
+      setNotice("");
+      setReward({ path: destination, achievement });
+    } else {
+      setNotice(next.checkins.length === s.checkins.length
+        ? "Фото обновлено" : `Посещение засчитано · +${visitReward} баллов`);
+    }
+    go(destination);
+  };
   const role=demo?.mode ?? (s.profile?(s.checkins.length?"filled":"blank"):"guest");
   const trainer=demo && <Trainer mode={role} intro={()=>showIntro(true)} select={mode=>{set(demo.select(mode,s));if(mode==="foreign")go("/profile");showIntro(false);setError("");setNotice("");scrollPositions.clear();focusPositions.clear()}}/>;
   let content: React.ReactNode;
@@ -182,7 +194,7 @@ function App() {
     content = <RouteDetail key={base} id={base.slice(7)} {...props} />;
   else if (base.startsWith("/material/"))
     content = <CityMaterialScreen id={base.slice(10)} s={s} />;
-  else if (base === "/profile") content = <ProfileScreen s={s}/>;
+  else if (base === "/profile") content = <ProfileScreen s={s} foreign={role === "foreign"} />;
   else if (base === "/tasks") content = <TasksScreen s={s} />;
   else if (base === "/achievements") content = <AchievementsScreen s={s} />;
   else if (base === "/rating") content = <RatingScreen s={s} />;
@@ -208,7 +220,7 @@ function App() {
             await save(state);
             const next = new URLSearchParams(path.split("?")[1]).get("next");
             const destination = next?.startsWith("/") ? next : "/profile";
-            if (registered) setWelcomePath(destination);
+            if (registered) setReward({ path: destination });
             else setNotice("Анкета сохранена");
             go(destination);
           })
@@ -223,20 +235,14 @@ function App() {
       const checkins = previous
         ? s.checkins.map(c=>c===previous ? {...c,photo,photoPreview:photo} : c)
         : [...s.checkins,{id:crypto.randomUUID(),placeId:p.id,date:new Date().toISOString(),photo,points:visitReward}];
-      await save({...s,checkins});
-      setNotice(previous ? "Фото обновлено" : `Посещение засчитано · +${visitReward} баллов`);
-      go("/place/"+p.id);
+      await saveVisit({ ...s, checkins }, "/place/" + p.id);
     }}/> : (
       <Checkin
         key={p.id}
         place={p}
         done={s.checkins.some((c) => c.placeId === p.id)}
         onSubmit={(photo, coords) =>
-          safely(async () => {
-            await save(addCheckin(s, p.id, photo, coords));
-            setNotice("Посещение засчитано · +25 баллов");
-            go("/profile");
-          })
+          safely(() => saveVisit(addCheckin(s, p.id, photo, coords), "/profile"))
         }
       />
     );
@@ -293,15 +299,15 @@ function App() {
     ["/route/", "/region", "/place/", "/city/", "/material/"].some(prefix => base.startsWith(prefix))
       ? "/regions" : "/profile";
   const onboarding=!s.onboarded||intro;
-  const welcoming = welcomePath === path;
+  const showingReward = reward?.path === path;
   const finishIntro = async () => {
     if (!s.onboarded) await save({ ...s, onboarded: true });
     showIntro(false);
   };
   const propose = () => void safely(async () => {
-    if (welcoming) {
-      setWelcomePath(null);
-      // Remove the welcome dialog's history entry before opening another dialog.
+    if (showingReward) {
+      setReward(null);
+      // Remove the reward dialog's history entry before opening another dialog.
       if (!s.profile?.citizen) go(path);
     }
     if (!s.profile?.citizen) {
@@ -309,7 +315,7 @@ function App() {
       return;
     }
     if (onboarding) await finishIntro();
-    if (base === "/propose" && !welcoming) {
+    if (base === "/propose" && !showingReward) {
       document.querySelector<HTMLInputElement>("#main-content form input")?.focus();
     } else go("/propose");
   });
@@ -349,7 +355,7 @@ function App() {
               Назад
             </button>
           )}
-          {!welcoming && proposalButton}
+          {!showingReward && proposalButton}
         </header>
         <main id="main-content" className="content">
           {onboarding ? <Onboarding onClose={() => void safely(finishIntro)}/> : content}
@@ -373,7 +379,7 @@ function App() {
           </a>
         ))}
       </nav>}
-      {welcoming && <RegistrationReward onClose={() => setWelcomePath(null)} proposalButton={proposalButton} />}
+      {showingReward && <RewardScreen achievement={reward.achievement} onClose={() => setReward(null)} proposalButton={proposalButton} />}
       {proposalPrompt && (
         <Sheet title="Предложить место" onClose={() => setProposalPrompt(false)}>
           <p>Чтобы предложить место, заполните анкету участника</p>

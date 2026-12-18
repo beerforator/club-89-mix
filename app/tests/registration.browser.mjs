@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { appStart, finishIntro, fillRegistration, ordinaryStart } from "./local-start.mjs";
+import { fileURLToPath } from "node:url";
+import { appStart, dismissRegistrationReward, finishIntro, fillRegistration, ordinaryStart } from "./local-start.mjs";
 
 const { chromium } = await import(process.env.K89_PLAYWRIGHT_MODULE || "playwright");
 const browser = await chromium.launch({ headless: true, executablePath: process.env.K89_CHROME });
@@ -41,6 +42,7 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
         await shot("guest");
         await page.locator(".faq-invitation button").click();
         await screen("/register");
+        assert.equal(await button("Заполнить демоданные").count(), 0);
         await fillRegistration(page);
         await button("Сохранить анкету").click();
         await page.getByText("Нужно согласие").waitFor();
@@ -48,6 +50,10 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
         await page.getByLabel("Сохранить данные анкеты на этом устройстве").check();
         await button("Сохранить анкету").click();
         await welcome.waitFor();
+        await welcome.locator("h2 .brand").evaluate((img) => img.decode());
+        assert.equal(await welcome.locator(".welcome-prize .reward-star").count(), 1);
+        assert.equal(await welcome.locator(".welcome-prize strong").textContent(), "+100");
+        assert.ok(await welcome.evaluate((d) => d.scrollHeight <= d.clientHeight + 1));
         assert.match(await welcome.innerText(), /100 баллов/);
         assert.deepEqual(await welcome.boundingBox(), await page.locator(".app-scroll").boundingBox());
         assert.equal(await welcome.locator(".header-proposal").count(), 1);
@@ -128,7 +134,9 @@ test("Demo roles and registration with a pending check-in", async () => {
     assert.equal(await proposal.count(), 1);
     await proposal.click();
     await button("Заполнить анкету").click();
+    await button("Заполнить демоданные").click();
     assert.equal(await page.getByLabel("Вы гражданин РФ?").inputValue(), "false");
+    assert.equal(await page.getByLabel("У меня есть регистрация в РФ").isChecked(), false);
     await button("Гость").click();
     await page.goto(appStart.href + "#/place/p0-0");
     await button("Сделать фото").click();
@@ -149,6 +157,117 @@ test("Demo roles and registration with a pending check-in", async () => {
     await button("Заполнить анкету").click();
     assert.equal(await page.getByLabel("Вы гражданин РФ?").inputValue(), "false");
     assert.equal(await proposal.count(), 1);
+  } finally {
+    await page.close();
+  }
+});
+
+for (const [width, height, theme] of [[320, 568, "light"], [375, 812, "dark"], [561, 822, "light"]]) {
+  test(`Guest registration and earned badges at ${width} in ${theme}`, async () => {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: "reduce" });
+    page.setDefaultTimeout(5000);
+    await page.addInitScript((t) => localStorage.setItem("club89-theme-v1", t), theme);
+    const button = (name) => page.getByRole("button", { name, exact: true });
+    const award = page.getByRole("dialog", { name: "Новое достижение!" });
+    const shot = async (name) => {
+      if (process.env.K89_BROWSER_ARTIFACTS)
+        await page.screenshot({ path: `${process.env.K89_BROWSER_ARTIFACTS}/${width}-${theme}-${name}.png` });
+    };
+    const visit = async (id, replace = false) => {
+      await page.goto(appStart.href + "#/checkin/" + id);
+      await button("Галерея").click();
+      await button("Фото рядом с местом").click();
+      await button(replace ? "Обновить фото" : "Подтвердить посещение").click();
+      await page.locator(`[data-screen="/place/${id}"]`).waitFor();
+    };
+    try {
+      await page.goto(appStart.href + "#/register");
+      await button("Гость").click();
+      await page.goto(appStart.href + "#/profile");
+      await button("Стать участником").waitFor();
+      assert.equal(await page.locator(".profile-form-link").count(), 0);
+      const cta = await button("Стать участником").boundingBox();
+      const nav = await page.locator(".bottom-nav").boundingBox();
+      assert.ok(cta.y + cta.height <= nav.y);
+      await shot("guest-profile");
+      await button("Экран 2").click();
+      await button("Стать участником").click();
+      await button("Заполнить демоданные").click();
+      assert.equal(await page.getByLabel("Имя", { exact: true }).inputValue(), "Алексей");
+      await shot("demo-fill");
+      await button("Сохранить анкету").click();
+      await page.locator(".welcome-reward").waitFor();
+      await button("Закрыть").click();
+      await page.locator("dialog").waitFor({ state: "detached" });
+      await page.locator(".profile-form-link").waitFor();
+      await visit("p0-0");
+      await award.waitFor();
+      assert.match(await award.innerText(), /Первый шаг/);
+      assert.match(await award.innerText(), /\+25 баллов за посещение/);
+      await award.locator(".achievement-art img").evaluate((img) => img.decode());
+      assert.equal(await award.locator(".reward-star").count(), 1);
+      assert.ok(await award.evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth));
+      await shot("first-award");
+      await button("Продолжить").click();
+      await award.waitFor({ state: "detached" });
+      assert.equal(new URL(page.url()).hash, "#/place/p0-0");
+      await visit("p0-0", true);
+      await page.getByText("Фото обновлено", { exact: true }).waitFor();
+      assert.equal(await award.count(), 0);
+      for (const id of ["p0-1", "p1-0", "p2-0", "p3-0"]) {
+        await visit(id);
+        assert.equal(await award.count(), 0);
+      }
+      await visit("p4-0");
+      await award.waitFor();
+      assert.match(await award.innerText(), /Новые горизонты/);
+      await award.locator(".achievement-art img").evaluate((img) => img.decode());
+      await shot("fifth-award");
+      await button("Мои достижения").click();
+      await page.locator('[data-screen="/achievements"]').waitFor();
+      await page.goBack();
+      await page.locator('[data-screen="/place/p4-0"]').waitFor();
+      assert.equal(await award.count(), 0);
+      await page.goto(appStart.href + "#/points");
+      assert.equal(await page.locator(".points-total strong").innerText(), "250");
+      assert.equal(await page.locator(".points-list > *").count(), 7);
+    } finally {
+      await page.close();
+    }
+  });
+}
+
+test("Stored check-ins celebrate only after a successful save and never on reload", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  page.setDefaultTimeout(5000);
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const award = page.getByRole("dialog", { name: "Новое достижение!" });
+  try {
+    await page.goto(ordinaryStart + "#/register");
+    await finishIntro(page);
+    await fillRegistration(page);
+    await page.getByLabel("Сохранить данные анкеты на этом устройстве").check();
+    await button("Сохранить анкету").click();
+    await dismissRegistrationReward(page);
+    await page.goto(ordinaryStart + "#/checkin/p0-0");
+    const photo = fileURLToPath(new URL("../public/images/figma/kamchatka.webp", import.meta.url));
+    await page.locator('input[type="file"]').setInputFiles(photo);
+    await button("Выбрать удалённую точку").click();
+    await button("Подтвердить посещение").click();
+    await page.getByText(/До места больше 500 метров/).first().waitFor();
+    assert.equal(await award.count(), 0);
+    await button("Закрыть ошибку").click();
+    await button("Выбрать точку у места").click();
+    await button("Подтвердить посещение").click();
+    await award.waitFor();
+    await page.keyboard.press("Escape");
+    await award.waitFor({ state: "detached" });
+    await page.locator('[data-screen="/profile"]').waitFor();
+    await page.reload();
+    await page.locator(".profile-form-link").waitFor();
+    assert.equal(await award.count(), 0);
+    await page.goto(ordinaryStart + "#/points");
+    assert.equal(await page.locator(".points-total strong").innerText(), "125");
   } finally {
     await page.close();
   }

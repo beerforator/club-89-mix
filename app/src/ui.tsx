@@ -175,11 +175,13 @@ export function RegionProgress({ count }: { count: number }) {
 }
 export function Sheet({
   title,
+  heading,
   onClose,
   children,
   fullScreen = false,
 }: {
   title: string;
+  heading?: ReactNode;
   onClose: () => void;
   children: ReactNode | ((close: () => void) => ReactNode);
   fullScreen?: boolean;
@@ -243,7 +245,7 @@ export function Sheet({
       {!fullScreen && (
         <button type="button" className="sheet-handle" aria-label="Скрыть окно" onClick={dismiss} />
       )}
-      <h2>{title}</h2>
+      <h2>{heading ?? title}</h2>
       {typeof children === "function" ? children(dismiss) : children}
     </dialog>
   );
