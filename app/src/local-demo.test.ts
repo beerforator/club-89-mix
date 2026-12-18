@@ -22,7 +22,7 @@ describe("M040 isolated local demonstration",()=>{
     expect(demo.select("participant",guest)).toEqual(before);expect(original).toEqual(before);
   });
   it("creates a separate synthetic participant when the original has no profile",()=>{
-    const original=initialState(),before=structuredClone(original),demo=new LocalDemo();const p=demo.select("participant",original);expect(p.profile?.firstName).toBe("Демо");expect(original).toEqual(before);
+    const original=initialState(),before=structuredClone(original),demo=new LocalDemo();const p=demo.select("participant",original);expect(p.profile).toMatchObject({firstName:"Константин",lastName:"Константинов"});expect(original).toEqual(before);
     demo.write({...p,steps:{r2:1}});expect(demo.select("guest",p).steps).toEqual({});expect(original).toEqual(before);
   });
 });
@@ -36,6 +36,7 @@ describe("M049 filled local session", () => {
       expect(stats(sample)).toEqual({points:525,regions:20,places:21,routes:2});
       expect(sample.awards).toHaveLength(3); expect(sample.pointLedger).toHaveLength(21);
       expect(new Set(sample.checkins.map(c=>c.placeId)).size).toBe(21);
+      expect(new Set(sample.checkins.map(c=>c.photo)).size).toBe(21);
       expect(sample.checkins.every(c=>c.photo.startsWith("/images/") && sample.places.some(p=>p.id===c.placeId && p.published))).toBe(true);
       expect(sample.steps.r1).toBe(1); expect(sample.checkins.some(c=>c.placeId==="p1-1")).toBe(false);
       expect(new LocalDemo().start(original,"")).toEqual(sample); expect(original).toEqual(before);

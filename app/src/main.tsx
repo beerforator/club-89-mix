@@ -1,3 +1,6 @@
+import clubLogo from "./club89-logo.webp?inline";
+import { retryImage, warmImages } from "./images";
+import { invitation } from "./review/invitation";
 import { visitReward } from "./region-score";
 import {Trainer,CameraDemo} from "./features/trainer";
 import { RegionCatalog, RegionDetail } from "./features/exploration";
@@ -18,6 +21,7 @@ import { platform } from "./platform";
 import { LocalDemo, allowLocalDemo } from "./local-demo";
 import { ThemeProvider } from "./theme";
 import { Home } from "./features/home";
+import { Feed } from "./features/feed";
 import { Icon, Title, Action, Sheet, go } from "./ui";
 import {
   City,
@@ -28,6 +32,9 @@ import { Registration, Checkin, ProposalForm } from "./features/forms";
 import { ProfileScreen, Photos, Info } from "./features/profile";
 import { Onboarding } from "./features/onboarding";
 import "./style.css";
+const Review = React.lazy(() => import("./review/Review").catch(() => ({
+  default: () => <div className="toast" role="alert">Не удалось открыть комментарии. Обновите страницу</div>
+})));
 const scrollPositions = new Map<string, number>();
 const focusPositions = new Map<string, string>();
 const focusKey = (element: Element) => element.hasAttribute("data-focus-id")
@@ -85,6 +92,14 @@ function useHash() {
   return path;
 }
 function App() {
+  const [reviewToken,setReviewToken] = useState(startReview);
+  useEffect(() => {
+    const onInvite = () => {
+      if (location.hash.includes("review=")) setReviewToken(startReview());
+    };
+    addEventListener("hashchange",onInvite);
+    return () => removeEventListener("hashchange",onInvite);
+  },[]);
   const [demo] = useState(() => allowLocalDemo(import.meta.env.DEV, platform.kind, location.hostname)
     && new URLSearchParams(location.search).get("demo") !== "off" ? new LocalDemo() : null);
   const [s, set] = useState<State | null>(null),
@@ -95,6 +110,9 @@ function App() {
     [intro, showIntro] = useState(false);
   const path = useHash(),
     base = path.split("?")[0];
+  useEffect(() => {
+    if (s) return warmImages(!!demo, !s.onboarded || intro);
+  }, [demo, s?.onboarded, intro]);
   useEffect(() => {
     repository
       .load()
@@ -137,7 +155,7 @@ function App() {
   if (!s)
     return (
       <div className="loading">
-        <img src="/images/figma/club89-logo.webp" alt="Клуб 89" />
+        <img src={clubLogo} alt="Клуб 89" />
         <p role={error ? "alert" : "status"}>
           {error || "Готовим путешествие…"}
         </p>
@@ -194,10 +212,11 @@ function App() {
     content = <RouteDetail key={base} id={base.slice(7)} {...props} />;
   else if (base.startsWith("/material/"))
     content = <CityMaterialScreen id={base.slice(10)} s={s} />;
-  else if (base === "/profile") content = <ProfileScreen s={s} foreign={role === "foreign"} />;
+  else if (base === "/profile") content = <ProfileScreen s={s} foreign={role === "foreign"} demo={!!demo?.active} />;
+  else if (base === "/feed") content = <Feed s={s} demo={!!demo?.active} />;
   else if (base === "/tasks") content = <TasksScreen s={s} />;
   else if (base === "/achievements") content = <AchievementsScreen s={s} />;
-  else if (base === "/rating") content = <RatingScreen s={s} />;
+  else if (base === "/rating") content = <RatingScreen s={s} demo={!!demo?.active} />;
   else if (base === "/points") content = <PointsScreen s={s} />;
   else if (base === "/photos")
     content = (
@@ -294,31 +313,26 @@ function App() {
         <Action onClick={() => go("/")}>На главную</Action>
       </>
     );
-  const section = base === "/" ? "/" :
+  const section = base === "/" || base === "/feed" ? base :
     ["/tasks", "/achievements", "/points", "/rating"].includes(base) ? "/tasks" :
     ["/route/", "/region", "/place/", "/city/", "/material/"].some(prefix => base.startsWith(prefix))
       ? "/regions" : "/profile";
   const onboarding=!s.onboarded||intro;
   const showingReward = reward?.path === path;
+  const showProposal = !onboarding && !showingReward && base !== "/register" && !(base === "/profile" && !s.profile);
   const finishIntro = async () => {
     if (!s.onboarded) await save({ ...s, onboarded: true });
     showIntro(false);
   };
-  const propose = () => void safely(async () => {
-    if (showingReward) {
-      setReward(null);
-      // Remove the reward dialog's history entry before opening another dialog.
-      if (!s.profile?.citizen) go(path);
-    }
+  const propose = () => {
     if (!s.profile?.citizen) {
       setProposalPrompt(true);
       return;
     }
-    if (onboarding) await finishIntro();
-    if (base === "/propose" && !showingReward) {
+    if (base === "/propose") {
       document.querySelector<HTMLInputElement>("#main-content form input")?.focus();
     } else go("/propose");
-  });
+  };
   const proposalButton = (
     <button type="button" className="header-proposal" aria-label="Предложить место"
       aria-haspopup={s.profile?.citizen ? undefined : "dialog"} onClick={propose}>
@@ -339,7 +353,7 @@ function App() {
             <a href="#/" aria-label="Клуб 89 — главная">
               <img
                 className="brand"
-                src={onboarding?"/images/onboarding/logo.webp":"/images/figma/club89-logo.webp"}
+                src={onboarding ? "/images/onboarding/logo.webp" : clubLogo}
                 alt="Клуб 89"
               />
             </a>
@@ -355,7 +369,8 @@ function App() {
               Назад
             </button>
           )}
-          {!showingReward && proposalButton}
+          {reviewToken && <span className="review-slot" style={{marginLeft:"auto"}} />}
+          {showProposal && proposalButton}
         </header>
         <main id="main-content" className="content">
           {onboarding ? <Onboarding onClose={() => void safely(finishIntro)}/> : content}
@@ -365,6 +380,7 @@ function App() {
         {([
           ["/", "home", "Главная"],
           ["/regions", "places", "Регионы"],
+          ["/feed", "feed", "Лента"],
           ["/tasks", "tasks", "Задания"],
           ["/profile", "profile", "Профиль"],
         ] as const).map(([url, icon, label]) => (
@@ -379,15 +395,17 @@ function App() {
           </a>
         ))}
       </nav>}
-      {showingReward && <RewardScreen achievement={reward.achievement} onClose={() => setReward(null)} proposalButton={proposalButton} />}
+      {showingReward && <RewardScreen achievement={reward.achievement} onClose={() => setReward(null)} />}
+      {reviewToken && <React.Suspense fallback={null}>
+        <Review token={reviewToken} page={onboarding?"/onboarding":base} role={role}/>
+      </React.Suspense>}
       {proposalPrompt && (
         <Sheet title="Предложить место" onClose={() => setProposalPrompt(false)}>
           <p>Чтобы предложить место, заполните анкету участника</p>
-          <Action onClick={() => void safely(async () => {
-            if (onboarding) await finishIntro();
+          <Action onClick={() => {
             setProposalPrompt(false);
             go("/register?next=/propose");
-          })}>Заполнить анкету</Action>
+          }}>Заполнить анкету</Action>
         </Sheet>
       )}
       {notice && (
@@ -411,6 +429,10 @@ function App() {
     </div>
   );
 }
+function startReview() {
+  return platform.kind === "local" && invitation();
+}
+document.addEventListener("error", retryImage, true);
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <ThemeProvider><App /></ThemeProvider>

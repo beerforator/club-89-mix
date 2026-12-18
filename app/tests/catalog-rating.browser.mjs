@@ -67,7 +67,7 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844], [562, 837]])
       };
       const fit = async () => {
         const overflow = await p
-          .locator(".app-scroll, dialog[open], .filter-choices, .rating-row, .route-card, .catalog-sort-row, .rating-heading, .photo-tabs")
+          .locator(".app-scroll, dialog[open], .filter-choices, .rating-row, .route-card, .catalog-sort-row, .photo-tabs")
           .evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.className));
         assert.deepEqual(overflow, []);
       };
@@ -82,6 +82,7 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844], [562, 837]])
         assert.deepEqual(await p.locator(".bottom-nav a").allTextContents(), [
           "Главная",
           "Регионы",
+          "Лента",
           "Задания",
           "Профиль",
         ]);
@@ -263,36 +264,21 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844], [562, 837]])
         assert.equal(await p.getByText(/Ваше место/).count(), 0);
         assert.equal((await p.locator(".search").boundingBox()).width,
           (await p.locator(".rating-tabs").boundingBox()).width);
-        await button("Сортировка").click();
-        assert.equal(await panel.locator("button[aria-pressed=true]").innerText(), "По баллам");
-        await screenshot("rating-options");
-        await panel.getByRole("button", {name: "Скрыть окно"}).press("Enter");
-        await panel.waitFor({state: "detached"});
-        assert.equal(await p.locator(".sort-button:focus").count(), 1);
-        await button("Сортировка").click();
-        await closeSort("По числу вызовов");
-        assert.equal(await p.locator(".rating-row").count(), 5);
-        assert.equal(await p.locator(".rating-row.self .rating-rank").innerText(), "2");
+        assert.equal(await p.locator(".sort-button").count(), 0);
+        assert.equal(await p.locator(".rating-row.self .rating-rank").innerText(), "1");
         await fit();
         await screenshot("friends");
-        await search.fill("демо");
+        await search.fill("константин");
         assert.equal(await p.locator(".rating-row").count(), 1);
-        assert.equal(await p.locator(".rating-rank").innerText(), "2");
+        assert.equal(await p.locator(".rating-rank").innerText(), "1");
         await button("Общий рейтинг").click();
         assert.equal(await search.inputValue(), "");
         assert.equal(await p.locator(".rating-row").count(), 9);
-        assert.equal(await p.locator(".rating-row.self .rating-rank").innerText(), "1");
+        assert.equal(await p.locator(".sort-button").count(), 0);
         await button("Среди друзей").click();
-        assert.equal(await search.inputValue(), "демо");
-        assert.equal(await p.locator(".rating-rank").innerText(), "2");
+        assert.equal(await search.inputValue(), "константин");
+        assert.equal(await p.locator(".rating-rank").innerText(), "1");
         await search.fill("");
-        await button("Сортировка").click();
-        await closeSort("По числу регионов");
-        await screenshot("rating-regions");
-        await fit();
-        assert.equal(await p.locator(".rating-row.self .rating-rank").innerText(), "1");
-        await button("Сортировка").click();
-        await closeSort("По баллам");
         assert.equal(await p.locator(".rating-row").count(), 5);
         await button("Общий рейтинг").click();
         assert.equal(await p.locator(".rating-row").count(), 9);
@@ -410,9 +396,10 @@ test("Catalog sorting uses the selected list, remembers Back and handles denied 
     await panel.getByRole("alert").waitFor();
     assert.equal(await firstRegion.getAttribute("href"), "#/region/55");
     await shot("geo-denied");
-    await panel.getByRole("button", {name:"Больше мест"}).click();
+    assert.equal(await panel.getByRole("button", {name:"Больше мест"}).count(), 0);
+    await panel.getByRole("button", {name:"По алфавиту"}).click();
     await panel.waitFor({state:"detached"});
-    assert.equal(await sort.innerText(), "Больше мест");
+    assert.equal(await sort.innerText(), "По алфавиту");
     assert.equal(await p.locator(".region-card").count(), 89);
   } finally {
     await p.close();

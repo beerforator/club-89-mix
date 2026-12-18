@@ -7,6 +7,16 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <meta name="theme-color" content="#484848" />
+    <script>
+      // Begin fetching above-the-fold photos while the app bundle is in flight.
+      if (!location.hash || location.hash === "#/") {
+        for (const href of ["/images/figma/kamchatka.webp", "/images/city-0.webp"]) {
+          const link = document.createElement("link");
+          Object.assign(link, { rel: "preload", as: "image", href });
+          document.head.append(link);
+        }
+      }
+    </script>
     <title>Клуб 89 · Путешествия начинаются здесь</title>
   </head>
   <body>

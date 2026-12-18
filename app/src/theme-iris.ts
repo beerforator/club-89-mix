@@ -11,7 +11,7 @@ export function irisGeometry(surface: Rect, button: Rect, viewport: {width:numbe
 // on the latest choice, even if the browser has not run its update callback yet.
 export function createThemeIris() {
   let interrupt: (()=>void) | undefined;
-  function run(button: HTMLButtonElement, next: "light"|"dark", changed: boolean, apply: ()=>void, repeat: ()=>void) {
+  function run(button: HTMLElement, next: "light"|"dark", changed: boolean, apply: ()=>void, repeat: ()=>void) {
     const pending = interrupt;
     pending?.();
     const surface=button.closest<HTMLElement>(".device-preview .theme-surface, .app-frame:not(.device-preview)");
@@ -24,14 +24,15 @@ export function createThemeIris() {
     const bounds=button.getBoundingClientRect();
     const {x,y,radius}=irisGeometry(surface.getBoundingClientRect(), bounds, {width:innerWidth,height:innerHeight});
     const listeners=new AbortController();
-    // A captured element is not a pointer target. Keep only the button's
-    // original hit area available while its screen is a transition snapshot.
+    // While the controls are a snapshot, keep the other radio available for a quick switch back.
+    const other = button.closest(".theme-picker")?.querySelector<HTMLInputElement>(`input:not([value="${next}"])`);
+    const target = other?.getBoundingClientRect() ?? bounds;
     const hit=document.createElement("span");
     hit.setAttribute("aria-hidden","true");
     hit.className="theme-repeat-hit";
-    Object.assign(hit.style,{left:bounds.left+"px",top:bounds.top+"px",width:bounds.width+"px",height:bounds.height+"px"});
+    Object.assign(hit.style,{left:target.left+"px",top:target.top+"px",width:target.width+"px",height:target.height+"px"});
     hit.onpointerdown=e=>e.preventDefault(); // keep focus on the keyboard control
-    hit.onclick=repeat;
+    hit.onclick=()=>{ other?.focus({preventScroll:true}); repeat(); };
     document.body.append(hit);
     let transition: ViewTransition | undefined, committed=false, stopped=false;
     function commit() { if (!committed) { committed=true; apply(); } }

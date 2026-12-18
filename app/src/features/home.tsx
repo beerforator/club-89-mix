@@ -1,6 +1,8 @@
 import {useDrag} from "./drag";
 import { useLayoutEffect, useRef, useState } from "react";
 import { CapitalCarousel } from "./capital-carousel";
+import { RewardIcon } from "./region-score";
+import gameMap from "./game-map.svg";
 import { cities } from "../data";
 import { stats, type State } from "../domain";
 import { emptyFilters, filterRoutes, routeStatus } from "../catalog";
@@ -37,9 +39,12 @@ export function Home({ s }: { s: State }) {
     </section>
     <CapitalCarousel />
     <section className="home-game">
-      <h2>Найди<br />регион</h2>
-      <img src="/images/figma/game-art.png" alt="" width="130" height="140" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
-      <Action onClick={() => showRules(true)}>Играть<Icon name="arrow" /></Action>
+      <h2>Проверим, как хорошо ты знаешь регионы России?</h2>
+      <div className="game-art">
+        <span className="task-reward"><RewardIcon />+100 баллов</span>
+        <img src={gameMap} alt="" width="168" height="132" />
+      </div>
+      <Action onClick={() => showRules(true)}>Найди регион<Icon name="arrow" /></Action>
     </section>
     <a className="home-about" href="#/info">Узнать о проекте<Icon name="arrow" /></a>
     {rules && <Sheet title="Как играть" onClose={() => showRules(false)}>

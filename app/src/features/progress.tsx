@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from "react";
+import clubLogo from "../club89-logo.webp?inline";
+import { useState } from "react";
 import { stats, type State } from "../domain";
 import { visitReward } from "../region-score";
 import {
@@ -12,9 +13,8 @@ import {
   totalPoints,
   type RankedParticipant,
 } from "../progress";
-import { Action, Empty, Icon, RegionProgress, Section, Sheet, Title, go, plural } from "../ui";
+import { Action, Avatar, Empty, Icon, RegionProgress, Section, Sheet, Title, go, plural } from "../ui";
 
-import { SortButton } from "./sort-button";
 import { RewardIcon } from "./region-score";
 
 const regionWord = (n: number) => plural(n, ["регион", "региона", "регионов"]);
@@ -140,10 +140,9 @@ function AchievementDetails({ a, onClose }: { a: Achievement; onClose: () => voi
     </Sheet>
   );
 }
-export function RewardScreen({ achievement, onClose, proposalButton }: {
+export function RewardScreen({ achievement, onClose }: {
   achievement?: Achievement;
   onClose: () => void;
-  proposalButton: ReactNode;
 }) {
   function open(path: string) {
     onClose();
@@ -152,7 +151,6 @@ export function RewardScreen({ achievement, onClose, proposalButton }: {
   if (achievement) return (
     <Sheet fullScreen title="Новое достижение!" onClose={onClose}>
       {(close) => <>
-        {proposalButton}
         <div className="welcome-reward earned-reward">
           <div className="welcome-prize">
             <Badge a={achievement} large />
@@ -176,21 +174,19 @@ export function RewardScreen({ achievement, onClose, proposalButton }: {
       title="Добро пожаловать в Клуб 89!"
       heading={<>
         Добро пожаловать в
-        <img className="brand" src="/images/figma/club89-logo.webp" alt="Клуб 89!" width="1100" height="178" />
+        <img className="brand" src={clubLogo} alt="Клуб 89!" width="1100" height="178" />
       </>}
       onClose={onClose}
     >
-      {proposalButton}
       <div className="welcome-reward">
         <div className="welcome-prize" aria-hidden="true">
-          <strong><RewardIcon />+{registrationReward}</strong>
+          <strong><RewardIcon />{registrationReward}</strong>
         </div>
         <p>Ты уже на шаг ближе к большому путешествию! За регистрацию мы начислили тебе первые {registrationReward} баллов</p>
         <p>Открывай новые места и маршруты, выполняй задания, поднимайся в рейтинге и войди в топ-100, чтобы получить шанс выиграть путешествие по России</p>
       </div>
-      <div className="welcome-actions">
-        <Action onClick={() => open("/regions")}>Открыть Россию по-новому</Action>
-        <Action secondary onClick={() => open("/tasks")}>Заработать баллы</Action>
+      <div className="welcome-actions registration-actions">
+        <Action onClick={() => open("/tasks")}>Заработать еще больше баллов</Action>
       </div>
     </Sheet>
   );
@@ -240,8 +236,10 @@ function AchievementPreview({ s }: { s: State }) {
   const all = achievements(s);
   return (
     <>
-      <Section title="Мои достижения" link="/achievements" label="Смотреть все" />
-      <AchievementGrid preview items={all.slice(0, 3)} onSelect={select} />
+      <section className="task-achievements">
+        <Section title="Мои достижения" link="/achievements" label="Смотреть все" />
+        <AchievementGrid preview items={all.slice(0, 3)} onSelect={select} />
+      </section>
       {selected && <AchievementDetails a={selected} onClose={() => select(null)} />}
     </>
   );
@@ -287,44 +285,30 @@ export function AchievementsScreen({ s }: { s: State }) {
     </>
   );
 }
-const sortLabels = { points: "По баллам", challenges: "По числу вызовов", regions: "По числу регионов" };
-const initialList = { query: "", sort: defaultRating.sort };
-
-function Participant({ p, sort }: { p: RankedParticipant; sort: RatingFilters["sort"] }) {
+function Participant({ p, demo }: { p: RankedParticipant; demo: boolean }) {
   const regions = `${p.regions} ${regionWord(p.regions)}`;
   const points = `${p.points} ${plural(p.points, ["балл", "балла", "баллов"])}`;
-  const challenges = `${p.challenges} ${plural(p.challenges, ["вызов", "вызова", "вызовов"])}`;
-  const summary = sort === "points" ? [points, regions] : [sort === "regions" ? regions : challenges, points];
+  const summary = [points, regions];
   return (
     <div
       className={`rating-row ${p.self ? "self" : ""}`}
       aria-label={`${p.name}${p.self ? ", это вы" : ""}, место ${p.rank}, ${summary.join(", ")}`}
     >
-      <span className="rating-avatar" aria-hidden="true">
-        {p.name
-          .split(" ")
-          .map((n) => n[0])
-          .slice(0, 2)
-          .join("")}
-      </span>
+      <Avatar className="rating-avatar" person={p.self && !demo ? undefined : p.id} />
       <div className="rating-person">
-        <b>
-          {p.name}
-          {p.self && <span className="self-label">Вы</span>}
-        </b>
+        <b>{p.name}</b>
         <span>{summary.join(" · ")}</span>
       </div>
       <span className={`rating-rank rank-${p.rank}`}>{p.rank}</span>
     </div>
   );
 }
-export function RatingScreen({ s }: { s: State }) {
+export function RatingScreen({ s, demo = false }: { s: State; demo?: boolean }) {
   const [scope, setScope] = useState<RatingFilters["scope"]>(defaultRating.scope);
-  const [lists, setLists] = useState({ all: initialList, friends: initialList });
-  const { query, sort } = lists[scope];
-  const update = (patch: Partial<typeof initialList>) =>
-    setLists((current) => ({ ...current, [scope]: { ...current[scope], ...patch } }));
-  const all = leaderboard(s, { scope, sort }),
+  const [queries, setQueries] = useState({ all: "", friends: "" });
+  const query = queries[scope];
+  const setQuery = (text: string) => setQueries((current) => ({ ...current, [scope]: text }));
+  const all = leaderboard(s, { ...defaultRating, scope }),
     self = all.find((p) => p.self);
   const filtered = all.filter((p) =>
     p.name.toLocaleLowerCase("ru").includes(query.trim().toLocaleLowerCase("ru")),
@@ -344,7 +328,7 @@ export function RatingScreen({ s }: { s: State }) {
             aria-label="Найти участника"
             placeholder="Найти участника"
             value={query}
-            onChange={(e) => update({ query: e.target.value })}
+            onChange={(e) => setQuery(e.target.value)}
           />
         </label>
       </div>
@@ -360,21 +344,17 @@ export function RatingScreen({ s }: { s: State }) {
       )}
       {(self || scope === "all") && (
         <>
-          <div className="section-title rating-heading">
-            <h2>{sortLabels[sort]}</h2>
-            <SortButton options={sortLabels} value={sort} onSelect={(sort) => update({ sort })} />
-          </div>
           {filtered.length ? (
             <div className="rating-list">
               {filtered.map((p) => (
-                <Participant key={p.id} p={p} sort={sort} />
+                <Participant key={p.id} p={p} demo={demo} />
               ))}
             </div>
           ) : (
             <Empty
               title="Участник не найден"
               action={
-                <Action secondary onClick={() => update({ query: "" })}>
+                <Action secondary onClick={() => setQuery("")}>
                   Сбросить поиск
                 </Action>
               }

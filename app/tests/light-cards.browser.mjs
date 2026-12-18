@@ -81,6 +81,12 @@ for (const theme of ["light", "dark"]) {
 
       await visit("/tasks");
       await card(".visit-task", ".visit-task p");
+      await card(".task-achievements", ".achievement-name");
+      await visit("/feed");
+      assert.equal((await style(".feed-caption h2")).ink, white);
+      assert.equal((await style(".feed-caption p")).ink, white);
+      assert.equal(await page.locator(".feed-post header, .feed-pin").count(), 0);
+      await visit("/tasks");
       if (light) await card(".metric.white");
       else assert.equal((await style(".metric.white")).bg, white);
       assert.notEqual((await style(".metric.lavender")).bg, panel);
@@ -92,7 +98,11 @@ for (const theme of ["light", "dark"]) {
 
       await visit("/profile");
       await card(".profile-form-link");
-      await card(".profile-vk", ".profile-vk p");
+      const vk = await style(".profile-vk");
+      assert.notEqual(vk.bg, panel);
+      assert.notEqual(vk.bg, accent);
+      const ink = luminance((await style(".profile-vk p")).ink), bg = luminance(vk.bg);
+      assert.ok((Math.max(ink,bg)+.05)/(Math.min(ink,bg)+.05) >= 4.5);
       assert.notEqual((await style(".profile-vk-mark")).bg, panel);
       await visit("/info");
       await page.locator(".faq summary").first().click();

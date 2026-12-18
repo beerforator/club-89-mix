@@ -28,7 +28,8 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
       };
       try {
         await page.goto(ordinaryStart);
-        await proposal.waitFor();
+        await screen("/onboarding");
+        assert.equal(await proposal.count(), 0);
         await finishIntro(page);
         await proposal.click();
         await page.getByRole("dialog", { name: "Предложить место" }).waitFor();
@@ -52,20 +53,21 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
         await welcome.waitFor();
         await welcome.locator("h2 .brand").evaluate((img) => img.decode());
         assert.equal(await welcome.locator(".welcome-prize .reward-star").count(), 1);
-        assert.equal(await welcome.locator(".welcome-prize strong").textContent(), "+100");
+        assert.equal(await welcome.locator(".welcome-prize strong").textContent(), "100");
+        assert.equal(await welcome.locator(".welcome-actions button").count(), 1);
+        assert.equal(await welcome.locator(".primary").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(101, 81, 220)");
         assert.ok(await welcome.evaluate((d) => d.scrollHeight <= d.clientHeight + 1));
         assert.match(await welcome.innerText(), /100 баллов/);
         assert.deepEqual(await welcome.boundingBox(), await page.locator(".app-scroll").boundingBox());
-        assert.equal(await welcome.locator(".header-proposal").count(), 1);
+        assert.equal(await proposal.count(), 0);
         await shot("welcome");
         if (width === 320) {
           if (theme === "light") await page.goBack();
           else await page.keyboard.press("Escape");
         } else {
-          const tasks = width === 390;
-          await button(tasks ? "Заработать баллы" : "Открыть Россию по-новому").click();
-          await screen(tasks ? "/tasks" : "/regions");
-          assert.equal(new URL(page.url()).hash, tasks ? "#/tasks" : "#/regions");
+          await button("Заработать еще больше баллов").click();
+          await screen("/tasks");
+          assert.equal(new URL(page.url()).hash, "#/tasks");
           await page.locator('.bottom-nav a[href="#/profile"]').click();
         }
         await welcome.waitFor({ state: "detached" });
@@ -81,7 +83,7 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
         await screen("/profile");
         await page.getByRole("link", { name: "Моя анкета" }).click();
         await screen("/register");
-        assert.equal(await proposal.count(), 1);
+        assert.equal(await proposal.count(), 0);
         await button("Сохранить анкету").click();
         await screen("/profile");
         assert.equal(await welcome.count(), 0);
@@ -112,7 +114,7 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
           blocks.slice(1).map((b, i) => b.getBoundingClientRect().top - blocks[i].getBoundingClientRect().bottom)
         );
         assert.ok(gaps.every((gap) => gap >= 6 && gap <= 16), JSON.stringify(gaps));
-        await button("Играть").click();
+        await button("Найди регион").click();
         await page.getByRole("dialog", { name: "Как играть" }).waitFor();
         assert.deepEqual(errors, []);
       } finally {
@@ -131,7 +133,8 @@ test("Demo roles and registration with a pending check-in", async () => {
     await page.goto(appStart.href + "#/register");
     await button("Иностранный гражданин").click();
     await page.locator('[data-screen="/profile"]').waitFor();
-    assert.equal(await proposal.count(), 1);
+    assert.equal(await proposal.count(), 0);
+    await page.locator('.bottom-nav a[href="#/"]').click();
     await proposal.click();
     await button("Заполнить анкету").click();
     await button("Заполнить демоданные").click();
@@ -156,7 +159,7 @@ test("Demo roles and registration with a pending check-in", async () => {
     await page.getByRole("dialog", {name: "Предложить место"}).waitFor();
     await button("Заполнить анкету").click();
     assert.equal(await page.getByLabel("Вы гражданин РФ?").inputValue(), "false");
-    assert.equal(await proposal.count(), 1);
+    assert.equal(await proposal.count(), 0);
   } finally {
     await page.close();
   }
@@ -206,6 +209,7 @@ for (const [width, height, theme] of [[320, 568, "light"], [375, 812, "dark"], [
       assert.match(await award.innerText(), /\+25 баллов за посещение/);
       await award.locator(".achievement-art img").evaluate((img) => img.decode());
       assert.equal(await award.locator(".reward-star").count(), 1);
+      assert.equal(await page.locator(".header-proposal").count(), 0);
       assert.ok(await award.evaluate((d) => d.scrollHeight <= d.clientHeight + 1 && d.scrollWidth <= d.clientWidth));
       await shot("first-award");
       await button("Продолжить").click();
@@ -279,6 +283,7 @@ test("A guest can return to a pending proposal after closing the welcome screen"
   const button = (name) => page.getByRole("button", { name, exact: true });
   try {
     await page.goto(ordinaryStart);
+    await finishIntro(page);
     await button("Предложить место").click();
     await button("Заполнить анкету").click();
     await fillRegistration(page);

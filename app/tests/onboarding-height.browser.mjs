@@ -1,18 +1,22 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {mkdir} from 'node:fs/promises';
-import {appStart} from './local-start.mjs';
+import {appStart, ordinaryStart} from './local-start.mjs';
 const {chromium}=await import(process.env.K89_PLAYWRIGHT_MODULE||'playwright');
 test('M076 · standalone intro uses the available height on first entry and replay',async()=>{
  const browser=await chromium.launch({headless:true,...process.env.K89_CHROME&&{executablePath:process.env.K89_CHROME}});
  try {
   for(const [width,height] of [[761,850],[390,844],[320,568]]){
-   const p=await browser.newPage({viewport:{width,height}});await p.goto(appStart.href+'#/register');
+   const p=await browser.newPage({viewport:{width,height}});await p.goto(ordinaryStart+'#/register');
    for(const pass of ['first','replay']){
-    if(pass==='replay')await p.locator('main .trainer').getByRole('button',{name:'Посмотреть знакомство'}).click();
+    if(pass==='replay'){
+      await p.goto(appStart.href+'#/register');
+      await p.locator('main .trainer').getByRole('button',{name:'Посмотреть знакомство'}).click();
+    }
     const seq=p.locator('.intro-sequence:not(.embedded)');await seq.waitFor();const samples=[];
     for(let i=1;i<=4;i++){
      await seq.getByRole('button',{name:'Экран '+i,exact:true}).click();
+     assert.equal(await p.locator('.header-proposal').count(),0);
      const g=await seq.evaluate(async e=>{
       const img=e.querySelector('img');await img.decode();const s=e.closest('.app-scroll'),t=e.querySelector('.intro-copy > [aria-hidden="false"]'),card=e.querySelector('.intro-panel').getBoundingClientRect(),r=img.getBoundingClientRect(),a=e.querySelector('.primary').getBoundingClientRect(),dot=e.querySelector('.intro-dots i').getBoundingClientRect(),box=s.getBoundingClientRect(),txt=t.getBoundingClientRect();
       return {button:a.top-box.top+s.scrollTop,dots:dot.top-box.top+s.scrollTop,scroll:s.scrollHeight-s.clientHeight,tail:s.scrollHeight-(dot.bottom-box.top+s.scrollTop),textFits:txt.bottom<=card.bottom+1&&txt.top>=r.bottom-1,imageError:Math.abs(r.height-r.width*img.naturalHeight/img.naturalWidth)};

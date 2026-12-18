@@ -6,6 +6,7 @@ import {
   Icon24Like,
   Icon28HomeOutline,
   Icon28PlaneOutline,
+  Icon28PictureStackOutline,
   Icon28ListCheckOutline,
   Icon24ClockOutline,
   Icon28UserOutline,
@@ -21,6 +22,7 @@ import {
 export const icons = {
   home: Icon28HomeOutline,
   places: Icon28PlaneOutline,
+  feed: Icon28PictureStackOutline,
   tasks: Icon28ListCheckOutline,
   clock: Icon24ClockOutline,
   profile: Icon28UserOutline,
@@ -82,6 +84,15 @@ export function Action({
     </button>
   );
 }
+export function Avatar({ person, className }: { person?: string; className: string }) {
+  const [failed, setFailed] = useState("");
+  const src = person === "demo-8" ? "/images/figma/camp.webp" : `/images/demo-avatars/${person}.jpg`;
+  return <span className={`portrait ${className}`} aria-hidden="true" data-person={person}>
+    {person && failed !== src
+      ? <img alt="" src={src} onError={() => setFailed(src)} />
+      : <Icon name="profile" />}
+  </span>;
+}
 export function Photo({
   image,
   name,
@@ -99,6 +110,7 @@ export function Photo({
       onError={() => fail(image)}
       alt={name}
       loading={large ? "eager" : "lazy"}
+      decoding="async"
     />
   ) : (
     <div

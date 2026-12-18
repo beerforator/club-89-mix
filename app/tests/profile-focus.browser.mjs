@@ -82,9 +82,10 @@ for (const width of [320, 375, 390]) {
         await page.locator(".app-scroll").evaluate((element) => element.scrollTo(0, 0));
         await page.locator(".app-header .back").focus();
         assert.equal(await page.locator(".app-scroll").evaluate((element) => element.scrollTop), 0);
-        const themeName = theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему";
+        assert.equal(await page.locator(".header-proposal").count(), 0);
+        const themeName = theme === "dark" ? "Тёмная тема" : "Светлая тема";
         const steps = [
-          ["Tab",themeName,1],["Tab","Настройки",1],["Tab","Стать участником",1],
+          ["Tab",themeName,1],["Tab","Стать участником",1],
           ...[1,2,3,4].map(n=>["Tab","Экран "+n,1]),["Shift+Tab","Экран 3",1],["Space","Экран 3",3]
         ];
         for (let i = 0; i < steps.length; i++) {

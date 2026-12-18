@@ -131,7 +131,7 @@ export type RatingFilters = {
 export const defaultRating: RatingFilters = { scope: "all", sort: "points" };
 
 // Fictional participants; no VK people, avatars or friends are imported.
-const demoParticipants = [
+export const demoParticipants = [
   { id: "demo-1", name: "Александра Северная", points: 250, regions: 5, challenges: 4 },
   { id: "demo-2", name: "Михаил Ветров", points: 175, regions: 4, challenges: 6, friend: true },
   { id: "demo-3", name: "Анна Озёрная", points: 125, regions: 3, challenges: 2, friend: true },

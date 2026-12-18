@@ -32,7 +32,7 @@ const sortOptions = {
   name: "По алфавиту",
 };
 const sectionOptions = {
-  regions: { ...sortOptions, count: "Больше мест" },
+  regions: sortOptions,
   routes: { ...sortOptions, count: "Больше точек" },
   places: sortOptions,
 };
@@ -84,7 +84,10 @@ export function UnifiedCatalog({
     return catalogFilters(s, initialConditions(path, memory, history.state?.k89Catalog)).value;
   });
   const toggle = useRef<HTMLButtonElement>(null);
-  const [sorts, setSorts] = useState<CatalogSort>(() => history.state?.k89Sort ?? defaultCatalogSort);
+  const [sorts, setSorts] = useState<CatalogSort>(() => {
+    const saved = history.state?.k89Sort ?? defaultCatalogSort;
+    return saved.regions === "count" ? { ...saved, regions: "default" } : saved;
+  });
   useEffect(() => {
     try {
       sessionStorage.setItem(catalogMemoryKey, JSON.stringify(f));

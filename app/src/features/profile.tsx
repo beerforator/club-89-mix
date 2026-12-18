@@ -1,12 +1,14 @@
+import clubLogo from "../club89-logo.webp?inline";
 import {useDrag} from "./drag";
 import {Onboarding} from "./onboarding";
 import {RegionPin, RewardIcon} from "./region-score";
 import { registrationReward } from "../progress";
-import { ThemeButton } from "../theme";
+import { ThemePicker } from "../theme";
 import { useRef, useState } from "react";
 import type { State } from "../domain";
 import {
   Action,
+  Avatar,
   Empty,
   Icon,
   Section,
@@ -14,8 +16,8 @@ import {
   Title,
   go,
 } from "../ui";
-export function ProfileScreen({ s, foreign = false }: { s: State; foreign?: boolean }) {
-  const heading = <div className="profile-heading"><h1>Профиль</h1><ThemeButton /></div>;
+export function ProfileScreen({ s, foreign = false, demo = false }: { s: State; foreign?: boolean; demo?: boolean }) {
+  const heading = <div className="profile-heading"><h1>Профиль</h1><ThemePicker /></div>;
   const form = (
     <a className="profile-form-link" href="#/register">
       <Icon name="form" />Моя анкета<Icon name="arrow" />
@@ -27,7 +29,7 @@ export function ProfileScreen({ s, foreign = false }: { s: State; foreign?: bool
     <div className="member-profile">
       {heading}
       <div className="profile-person">
-        <div className="avatar">{s.profile.firstName.slice(0,1)}</div>
+        <Avatar className="avatar" person={demo ? "self" : undefined} />
         <h2>{name}</h2>
       </div>
       {form}
@@ -71,14 +73,26 @@ export function Photos({
   s: State;
   initialPhoto?: string;
 }) {
-  const [grouped,group]=useState(false),[photo,showPhoto]=useState(initialPhoto||"");
+  const [grouped,group]=useState(false);
+  return <>
+    <Title title="Мои фото"/>
+    <div className="photo-tabs">{["Все","По регионам"].map((label,i)=><button key={label} aria-label={label} aria-pressed={grouped===!!i} onClick={()=>group(!!i)}>{label}</button>)}</div>
+    <PhotoCollection s={s} grouped={grouped} initialPhoto={initialPhoto} />
+  </>;
+}
+export function PhotoCollection({ s, grouped = false, initialPhoto }: {
+  s: State;
+  grouped?: boolean;
+  initialPhoto?: string;
+}) {
+  const [photo,showPhoto]=useState(initialPhoto||"");
   const chosen=s.profile && s.checkins.find(c=>c.id===photo),place=chosen&&s.places.find(p=>p.id===chosen.placeId);
   const photos=s.profile?[...s.checkins].reverse():[];
   const placeOf=(id:string)=>s.places.find(p=>p.id===id);
   const regions=grouped?[...new Set(photos.map(c=>placeOf(c.placeId)?.region || "Без региона"))]:[""];
-  return (<><Title title="Мои фото"/><div className="photo-tabs">{["Все","По регионам"].map((label,i)=><button key={label} aria-label={label} aria-pressed={grouped===!!i} onClick={()=>group(!!i)}>{label}</button>)}</div>
+  return (<>
   {regions.map(r=><section key={r}>{grouped&&<h2 className="photo-heading"><RegionPin/>{r}</h2>}<PhotoRow grouped={grouped}>{photos.filter(c=>!grouped||(placeOf(c.placeId)?.region||"Без региона")===r).map(c=><button key={c.id} onClick={()=>showPhoto(c.id)}><img src={c.photoPreview||c.photo} alt={placeOf(c.placeId)?.name||"Фото посещения"}/></button>)}</PhotoRow></section>)}
-      {!s.checkins.length && (
+      {!photos.length && (
         <Empty
           title="У каждого открытия — свой кадр"
           action={
@@ -109,7 +123,7 @@ export function Photos({
 }
 export function Info({ registered }: { registered: boolean }) {
   return <>
-      <img className="brand" src="/images/figma/club89-logo.webp" alt="Клуб 89"/><Title title="Частые вопросы"/>
+      <img className="brand" src={clubLogo} alt="Клуб 89"/><Title title="Частые вопросы"/>
       <section className="faq-invitation">
         {!registered && <p>Начните исследовать города, открывать новые места и знакомиться с маршрутами уже сейчас!</p>}
         <p>{registered
