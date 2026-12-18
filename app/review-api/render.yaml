@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: club89-review-35a80c8
+    runtime: node
+    region: frankfurt
+    plan: free
+    rootDir: app/review-api
+    branch: main
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.mjs
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: REVIEW_HASH
+        value: "35a80c8293a0f1d032e81e75f06dc3b5ad66e7bc833795f9d1555feb02981a10"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: club89-notes
+          property: connectionString
+databases:
+  - name: club89-notes
+    region: frankfurt
+    plan: free
+    ipAllowList: []
