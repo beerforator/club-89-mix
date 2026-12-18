@@ -1,30 +1,38 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Icon20CommentOutline } from "@vkontakte/icons";
 import { createPortal } from "react-dom";
 import { go, Icon } from "../ui";
 import { locate, pinpoint, sheet } from "./anchor";
-import { exportNotes, request, type Note } from "./client";
+import { exportNotes, getNotes, getThread, messageLimit, ThreadUnavailable, writeMessage, type Message, type Note, type Thread } from "./client";
+import { Conversation } from "./Conversation";
 import "./review.css";
 
-function Panel({ title, close, children }: {title:string; close:()=>void; children:ReactNode}) {
+function Panel({ title, close, back, children }: {
+  title:string; close:()=>void; back?:()=>void; children:ReactNode;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
     return () => element.close();
   },[]);
-  return <dialog ref={dialog} className="review-panel" aria-label={title}
-    onCancel={e=>{e.preventDefault(); close();}} onClick={e=>{
+  return <dialog ref={dialog} className={back ? "review-panel review-discussion" : "review-panel"} aria-label={title}
+    onCancel={e=>{e.preventDefault(); (back ?? close)();}} onClick={e=>{
       if (e.target === dialog.current) {
         const r = dialog.current.getBoundingClientRect();
         if (e.clientY<r.top || e.clientY>r.bottom || e.clientX<r.left || e.clientX>r.right) close();
       }
     }}>
-    <header><h2>{title}</h2><button onClick={close} aria-label="Закрыть комментарии"><Icon name="close"/></button></header>
+    <header>
+      {back && <button onClick={back} aria-label="К списку"><Icon name="back"/></button>}
+      <h2>{title}</h2>
+      <button onClick={close} aria-label="Закрыть комментарии"><Icon name="close"/></button>
+    </header>
     {children}
   </dialog>;
 }
-function displayDate(value:string) {
-  return new Date(value).toLocaleString("ru",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+function newMessage(author:string): Message {
+  return {id:crypto.randomUUID(), author, body:"", mine:true, revision:0, created:"", updated:""};
 }
 const authorName = "club89-review-name";
 function savedName() {
@@ -32,10 +40,15 @@ function savedName() {
 }
 export default function Review({token,page,role}:{token:string; page:string; role:string}) {
   const [modal,setModal] = useState(sheet);
-  const [view,setView] = useState<"closed"|"list"|"pick"|"edit"|"delete"|"show">("closed");
+  const [view,setView] = useState<"closed"|"list"|"pick"|"thread"|"edit"|"delete"|"show">("closed");
   const [all,setAll] = useState(false);
   const [notes,setNotes] = useState<Note[]>([]);
-  const [draft,setDraft] = useState<Note>();
+  const [draft,setDraft] = useState<Message | Note>();
+  const [thread,setThread] = useState<Thread>();
+  const [selected,setSelected] = useState("");
+  const [name,setName] = useState(savedName);
+  const [replies,setReplies] = useState<Record<string,Message>>({});
+  const [readError,setReadError] = useState("");
   const [error,setError] = useState("");
   const [loading,setLoading] = useState(false);
   const [saving,setSaving] = useState(false);
@@ -43,15 +56,17 @@ export default function Review({token,page,role}:{token:string; page:string; rol
   const version = useRef(0);
   const current = notes.filter(n=>n.anchor.page===page);
   const list = all ? notes : current;
+  const original = draft && thread && ("anchor" in draft ? thread : thread.replies.find(r=>r.id===draft.id));
+  const replyDraft = replies[selected];
   const refresh = useCallback(async ()=>{
     const seq = ++version.current;
     setLoading(true);
-    setError("");
+    setReadError("");
     try {
-      const result = await request<Note[]>(token);
+      const result = await getNotes(token);
       if (seq===version.current) setNotes(result);
     } catch(e) {
-      if (seq===version.current) setError((e as Error).message);
+      if (seq===version.current) setReadError((e as Error).message);
     } finally { if (seq===version.current) setLoading(false); }
   },[token]);
   useEffect(()=>{
@@ -68,6 +83,33 @@ export default function Review({token,page,role}:{token:string; page:string; rol
     return ()=>{ clearInterval(timer); window.removeEventListener("focus",update); };
   },[view,loading,error,refresh]);
   useEffect(()=>{
+    if (view!=="thread" || saving) return;
+    let stopped = false, pending = false;
+    const update = async () => {
+      if (stopped || pending || document.hidden) return;
+      pending = true;
+      try {
+        const result = await getThread(token,selected);
+        if (!stopped) { setThread(result); setReadError(""); }
+      } catch(e) {
+        if (stopped) return;
+        setReadError((e as Error).message);
+        if (e instanceof ThreadUnavailable) {
+          stopped = true;
+          setThread(undefined);
+        }
+      } finally { pending = false; }
+    };
+    void update();
+    const timer = setInterval(update,4000);
+    document.addEventListener("visibilitychange",update);
+    return ()=>{
+      stopped = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange",update);
+    };
+  },[view,saving,selected,token]);
+  useEffect(()=>{
     if (view!=="pick") return;
     const select = (event: MouseEvent) => {
       const el=event.target;
@@ -75,7 +117,7 @@ export default function Review({token,page,role}:{token:string; page:string; rol
       event.preventDefault();
       event.stopImmediatePropagation();
       const anchor = pinpoint(el,page,role,event.clientX,event.clientY);
-      setDraft({id:crypto.randomUUID(),author:savedName(),body:"",anchor,mine:true,revision:0,created:"",updated:""});
+      setDraft({...newMessage(name),anchor,deleted:false});
       setError("");
       setView("edit");
     };
@@ -99,13 +141,13 @@ export default function Review({token,page,role}:{token:string; page:string; rol
       document.removeEventListener("pointerdown",stop,true);
       document.removeEventListener("keydown",escape,true);
     };
-  },[view,page,role]);
+  },[view,page,role,name]);
 
   useEffect(()=>{
-    if (view!=="show" || !draft) return;
-    const a = draft.anchor;
+    if (view!=="show" || !thread) return;
+    const a = thread.anchor;
     const el = a.page===page && locate(a);
-    setHint(el ? a.label : "Откройте нужное состояние · "+a.context);
+    setHint(el ? a.label : "Элемент сейчас не виден");
     if (!el) return;
     el.scrollIntoView({block:"center",inline:"nearest"});
     el.classList.add("review-target");
@@ -129,25 +171,75 @@ export default function Review({token,page,role}:{token:string; page:string; rol
       window.removeEventListener("resize",position);
       document.removeEventListener("scroll",position,true);
     };
-  },[view,draft,page,modal]);
+  },[view,thread,page,modal]);
 
-  async function save() {
-    if (!draft || saving) return;
-    setError(""); setSaving(true);
+  function openList() {
+    if (saving) return;
+    setThread(undefined);
+    setDraft(undefined);
+    setError("");
+    setView("list");
+    if(!loading) void refresh();
+  }
+  function discuss(id:string) {
+    setSelected(id);
+    setThread(undefined);
+    setError("");
+    setReadError("");
+    setReplies(previous => previous[id] ? previous : {...previous,[id]:newMessage(name)});
+    setView("thread");
+  }
+  function locateComment() {
+    if (!thread) return;
+    const target = thread.anchor.page;
+    if (modal && target!==page) {
+      setError("Сначала закройте окно «"+modal.getAttribute("aria-label")+"»");
+      return;
+    }
+    setError("");
+    if (target!==page && target!=="/onboarding") go(target);
+    setView("show");
+  }
+  function cancelEditor() {
+    if (saving) return;
+    setError("");
+    setDraft(undefined);
+    if (thread) setView("thread");
+    else openList();
+  }
+  async function save(message:Message | Note) {
+    if (saving) return;
     const deleting = view==="delete";
+    const root = "anchor" in message;
+    setError(""); setSaving(true);
     try {
-      const note = await request<Note>(token,deleting?"DELETE":draft.revision?"PATCH":"POST",draft);
-      if (!deleting) try { localStorage.setItem(authorName,note.author); } catch { /* optional */ }
-      setNotes(old=>deleting ? old.filter(n=>n.id!==draft.id) : [note,...old.filter(n=>n.id!==note.id)]);
+      const result = await writeMessage(token,message,deleting,root ? undefined : selected);
+      if (!deleting) {
+        setName(result.author);
+        try { localStorage.setItem(authorName,result.author); } catch { /* optional */ }
+      }
       setDraft(undefined);
-      setView("list");
+      const empty = thread && (root ? !thread.replies.length : thread.deleted && thread.replies.length===1);
+      if (!thread || (deleting && empty)) {
+        setThread(undefined);
+        setView("list");
+      } else {
+        if (root) {
+          setThread(deleting ? {...thread,deleted:true,author:"",body:"",mine:false} : {...thread,...result});
+        } else {
+          const updated = deleting ? thread.replies.filter(r=>r.id!==message.id) :
+            message.revision ? thread.replies.map(r=>r.id===message.id ? result : r) : [...thread.replies,result];
+          setThread({...thread,replies:updated});
+          if (!message.revision) setReplies(old=>({...old,[selected]:newMessage(result.author)}));
+        }
+        setView("thread");
+      }
       void refresh();
     } catch(e) { setError((e as Error).message); }
     finally { setSaving(false); }
   }
-  function openList() {
-    setView("list");
-    if(!loading) void refresh();
+  function close() {
+    if (!saving) { setView("closed"); setError(""); setThread(undefined); }
   }
   const slot=modal || document.querySelector(".review-slot");
   if (!slot) return null;
@@ -156,7 +248,8 @@ export default function Review({token,page,role}:{token:string; page:string; rol
     {createPortal(choosing ?
       <div className="review-tip" data-review="" role="status">
         <span>{view==="pick"?"Нажмите на элемент":hint}</span>
-        <button onClick={openList}>{view==="pick"?"Отмена":"К списку"}</button>
+        {view==="pick" ? <button onClick={openList}>Отмена</button> :
+          <button onClick={()=>setView("thread")}>К обсуждению</button>}
       </div> :
       <button className="review-trigger" data-review="" aria-label="Комментарии" aria-haspopup="dialog"
         title="Комментарии" onClick={openList}>
@@ -165,51 +258,60 @@ export default function Review({token,page,role}:{token:string; page:string; rol
         </svg>
         {current.length>0 && <small>{current.length}</small>}
       </button>,slot)}
-    {view==="list" && <Panel title="Комментарии" close={()=>setView("closed")}>
+    {view==="list" && <Panel key="list" title="Комментарии" close={close}>
       <button className="primary" onClick={()=>setView("pick")}><Icon name="plus"/>Указать на экране</button>
       <div className="photo-tabs" role="group" aria-label="Комментарии по страницам">
-        <button aria-pressed={!all} onClick={()=>setAll(false)}>Здесь · {current.length}</button>
-        <button aria-pressed={all} onClick={()=>setAll(true)}>Все · {notes.length}</button>
+        <button aria-pressed={!all} onClick={()=>setAll(false)}>Здесь</button>
+        <button aria-pressed={all} onClick={()=>setAll(true)}>Все</button>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {(error || readError) && <p role="alert">{error || readError}</p>}
       {loading && !notes.length && <p role="status">Подключаемся к обсуждению…</p>}
-      {!loading && !error && !list.length && <p>Пока нет комментариев</p>}
-      {list.map(n=><article key={n.id}>
-        <header><strong>{n.author}</strong><small>{displayDate(n.updated)}{n.revision>1?" · изм.":""}</small></header>
-        <button className="review-link" onClick={()=>{
-          if (modal && n.anchor.page!==page) { setError("Сначала закройте окно «"+modal.getAttribute("aria-label")+"»"); return; }
-          setDraft(n);
-          if (n.anchor.page!==page && n.anchor.page!=="/onboarding") go(n.anchor.page);
-          setView("show");
-        }}>{n.anchor.title} · {n.anchor.label}<Icon name="arrow"/></button>
-        <small>{n.anchor.context} · {n.anchor.width} px</small>
-        <p>{n.body}</p>
-        {n.mine && <footer>
-          <button onClick={()=>{setDraft(n);setError("");setView("edit");}}>Изменить</button>
-          <button onClick={()=>{setDraft(n);setError("");setView("delete");}}>Удалить</button>
-        </footer>}
+      {!loading && !readError && !list.length && <p>Пока нет комментариев</p>}
+      {list.map(n=><article key={n.id} className="review-card">
+        <button onClick={()=>discuss(n.id)}>
+          <strong>{n.deleted ? "Комментарий удалён" : n.author}</strong>
+          <span className="review-count">
+            <Icon20CommentOutline aria-hidden />
+            {n.replyCount ? <span aria-label={"Ответов: "+n.replyCount}>{n.replyCount}</span> : null}
+          </span>
+          {!n.deleted && <span className="review-preview">{n.body}</span>}
+        </button>
       </article>)}
       <footer>
-        <button disabled={loading} onClick={()=>void refresh()}>Обновить</button>
-        <button disabled={!notes.length || !!error} onClick={()=>exportNotes(notes)}>Скачать все</button>
+        <button disabled={loading} onClick={()=>{ setError(""); void refresh(); }}>Обновить</button>
+        <button disabled={!notes.length || !!readError} onClick={()=>void exportNotes(token)
+          .catch(e=>setError(e.message))}>Скачать все</button>
       </footer>
     </Panel>}
-    {draft && (view==="edit" || view==="delete") && <Panel
-      title={view==="delete"?"Удалить комментарий?":draft.revision?"Изменить комментарий":"Новый комментарий"}
-      close={()=>{if(!saving) openList();}}>
-      <small>{draft.anchor.title} · {draft.anchor.label}</small>
-      <form onSubmit={e=>{e.preventDefault(); void save();}}>
+    {view==="thread" && <Panel key="thread" title="Обсуждение" back={openList} close={close}>
+      {thread ? <Conversation thread={thread} draft={replyDraft} needsName={!name}
+        onChange={reply=>setReplies(old=>({...old,[selected]:reply}))}
+        onSend={()=>void save({...replyDraft,author:name || replyDraft.author})}
+        onEdit={item=>{setDraft(item);setError("");setView("edit");}}
+        onLocate={locateComment} saving={saving} error={error || readError} />
+        : readError ? <p role="alert">{readError}</p> : <p role="status">Загрузка…</p>}
+    </Panel>}
+    {draft && (view==="edit" || view==="delete") && <Panel key={view}
+      title={view==="delete"?"Удалить сообщение?":draft.revision?"Изменить сообщение":"Новый комментарий"}
+      close={cancelEditor}>
+      <form className="review-editor" onSubmit={e=>{e.preventDefault(); void save(draft);}}>
         {view==="edit" ? <>
           <label>Ваше имя<input value={draft.author} required maxLength={48} placeholder="Имя или псевдоним"
             onChange={e=>setDraft({...draft,author:e.target.value})}/></label>
-          <label>Комментарий<textarea required maxLength={2000} rows={4} value={draft.body}
-            onChange={e=>setDraft({...draft,body:e.target.value})} placeholder="Что нужно изменить?"/></label>
-        </> : <p>{draft.body}</p>}
+          <label>{"anchor" in draft ? "Комментарий" : "Ответ"}
+            <textarea required maxLength={messageLimit} rows={5} value={draft.body}
+              onChange={e=>setDraft({...draft,body:e.target.value})} placeholder="Введите текст"/></label>
+        </> : <p className="review-preview">{draft.body}</p>}
         {error && <p role="alert">{error}</p>}
-        <button className="primary" disabled={!draft.body.trim() || !draft.author.trim() || saving}>
+        <button className="primary" disabled={saving || (view==="edit" && (!draft.body.trim() || !draft.author.trim()))}>
           {saving?"Подождите…":view==="delete"?"Удалить":draft.revision?"Сохранить":"Отправить"}
         </button>
-        <button type="button" disabled={saving} onClick={openList}>Отмена</button>
+        <footer>
+          <button type="button" disabled={saving} onClick={cancelEditor}>Отмена</button>
+          {view==="edit" && original &&
+            <button className="review-danger" type="button" disabled={saving}
+              onClick={()=>{setError("");setDraft(original);setView("delete");}}>Удалить</button>}
+        </footer>
       </form>
     </Panel>}
   </>;
