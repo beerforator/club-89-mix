@@ -60,6 +60,10 @@ for (const [width, height] of [[320, 568], [375, 812], [390, 844]]) {
         assert.match(await welcome.innerText(), /100 баллов/);
         assert.deepEqual(await welcome.boundingBox(), await page.locator(".app-scroll").boundingBox());
         assert.equal(await proposal.count(), 0);
+        const paragraph = await welcome.locator(".welcome-reward p").last().boundingBox();
+        const cta = await welcome.locator(".registration-actions button").boundingBox();
+        const spacing = cta.y - paragraph.y - paragraph.height;
+        assert.ok(spacing >= 15 && spacing <= 25, "Gap below registration copy " + spacing);
         await shot("welcome");
         if (width === 320) {
           if (theme === "light") await page.goBack();

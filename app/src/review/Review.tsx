@@ -193,6 +193,7 @@ export default function Review({token,page,role}:{token:string; page:string; rol
         <button disabled={loading} onClick={()=>void refresh()}>Обновить</button>
         <button disabled={!notes.length || !!error} onClick={()=>exportNotes(notes)}>Скачать все</button>
       </footer>
+      <small>Ссылка из адресной строки даёт доступ ко всем комментариям</small>
     </Panel>}
     {draft && (view==="edit" || view==="delete") && <Panel
       title={view==="delete"?"Удалить комментарий?":draft.revision?"Изменить комментарий":"Новый комментарий"}

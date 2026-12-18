@@ -9,7 +9,7 @@
     <meta name="theme-color" content="#484848" />
     <script>
       // Begin fetching above-the-fold photos while the app bundle is in flight.
-      if (!location.hash || location.hash === "#/") {
+      if (!location.hash || location.hash.split("?")[0] === "#/") {
         for (const href of ["/images/figma/kamchatka.webp", "/images/city-0.webp"]) {
           const link = document.createElement("link");
           Object.assign(link, { rel: "preload", as: "image", href });

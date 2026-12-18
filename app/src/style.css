@@ -2073,8 +2073,9 @@ progress::-moz-progress-bar {
   margin-top: clamp(0px, 10dvh - 58px, 32px);
 }
 .full-screen:has(.registration-actions) .welcome-reward {
-  margin-block: auto;
+  margin-block: auto 0;
 }
+.registration-actions { margin-bottom: auto; }
 .welcome-reward {
   flex: none;
   margin: 0 0 auto;
@@ -2566,11 +2567,11 @@ html { scroll-padding-block: 8px calc(90px + var(--safe-bottom)); }
 .rating-rules { color: var(--muted); }
 .points-total small { color: inherit; }
 .theme-control { position: relative; flex: none; }
-.theme-picker { display: flex; align-items: center; height: 32px; border-radius: 20px; background: var(--panel); }
-.theme-picker label { display: grid; place-items: center; position: relative; width: 34px; height: 44px; margin: 0; }
+.theme-picker { display: flex; align-items: center; height: 26px; border-radius: 20px; background: var(--panel); }
+.theme-picker label { display: grid; place-items: center; position: relative; width: 32px; height: 44px; margin: 0; }
 .theme-picker input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; opacity: 0; cursor: pointer; }
-.theme-picker .icon { width: 26px; height: 26px; border-radius: 50%; color: var(--muted); }
-.theme-picker .icon svg { width: 16px !important; height: 16px !important; }
+.theme-picker .icon { width: 28px; height: 20px; border-radius: 12px; color: var(--muted); }
+.theme-picker .icon svg { width: 14px !important; height: 14px !important; }
 .theme-picker input:checked + .icon { background: var(--accent); color: var(--on-accent); }
 .theme-picker input:focus-visible + .icon { outline: 2px solid var(--focus); outline-offset: 3px; }
 .theme-error button { min-height: 44px; color: var(--accent); padding: 0; }
@@ -2916,7 +2917,6 @@ html { scroll-padding-block: 8px calc(90px + var(--safe-bottom)); }
   background: linear-gradient(transparent, rgb(6 12 27 / 63%) 46px, rgb(6 12 27 / 85%));
 }
 .feed-avatar { width: 38px; height: 38px; background: #44506c; box-shadow: 0 0 0 1.5px #fffe; }
-.feed-post[data-own] .feed-avatar { box-shadow: 0 0 0 2px var(--lavender); }
 .feed-caption h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.2; letter-spacing: -.2px; }
 .feed-caption p { display: flex; gap: 4px; margin: 4px 0 0; font-size: 12px; line-height: 1.35; color: white; text-wrap: balance; }
 .feed-caption .region-pin { width: 11px; height: 13px; color: inherit; align-self: start; margin-top: 2px; }

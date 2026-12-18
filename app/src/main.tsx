@@ -1,6 +1,6 @@
 import clubLogo from "./club89-logo.webp?inline";
 import { retryImage, warmImages } from "./images";
-import { invitation } from "./review/invitation";
+import { previousInvitation, reviewHash, splitInvitation } from "./review/invitation";
 import { visitReward } from "./region-score";
 import {Trainer,CameraDemo} from "./features/trainer";
 import { RegionCatalog, RegionDetail } from "./features/exploration";
@@ -40,39 +40,46 @@ const focusPositions = new Map<string, string>();
 const focusKey = (element: Element) => element.hasAttribute("data-focus-id")
   ? "id|" + element.getAttribute("data-focus-id")
   : [element.tagName, element.getAttribute("href"), element.getAttribute("aria-label"), element.textContent].join("|");
-function readPath() {
-  const path = location.hash.slice(1) || "/";
+function resolvePath(path: string) {
   if (/^\/material\/city-reading-[0-4]\/?$/.test(path.split("?")[0])) {
-    history.replaceState(history.state, "", "#/");
     return "/";
   }
   const [base, query] = path.split("?");
   if (base === "/routes" || base === "/places") {
     const params = new URLSearchParams(query);
     params.set("kind", base.slice(1));
-    const next = "/regions?" + params;
-    history.replaceState(history.state, "", "#" + next);
-    return next;
+    return "/regions?" + params;
   }
   if (path.split("?")[0] === "/saved") {
-    history.replaceState(history.state, "", "#/regions");
     return "/regions";
   }
   return path;
 }
+function readRoute(previous?: string) {
+  const raw = location.hash.slice(1) || "/";
+  const split = splitInvitation(raw);
+  const path = resolvePath(split.path);
+  const reviewToken = platform.kind === "local" &&
+    (import.meta.env.DEV || location.hostname === "club-89-mix.onrender.com")
+    ? split.token ?? previous ?? previousInvitation() : undefined;
+  const hash = reviewToken ? reviewHash(path, reviewToken) : "#" + path;
+  if (hash !== "#" + raw) history.replaceState(history.state, "", hash);
+  return { path, reviewToken };
+}
 const appScroller = () =>
   document.querySelector<HTMLElement>(".device-preview .app-scroll");
 function useHash() {
-  const [path, set] = useState(readPath);
+  const [route, set] = useState(() => readRoute());
+  const {path} = route;
   useEffect(() => {
-    let current = readPath();
+    let current = route;
     const fn = () => {
-      scrollPositions.set(current, appScroller()?.scrollTop ?? window.scrollY);
-      if (document.activeElement) focusPositions.set(current, focusKey(document.activeElement));
-      const next = readPath();
-      if (next === "/regions?reset=1" && !history.state?.k89Catalog) {
-        scrollPositions.delete(next);
-        focusPositions.delete(next);
+      scrollPositions.set(current.path, appScroller()?.scrollTop ?? window.scrollY);
+      if (document.activeElement) focusPositions.set(current.path, focusKey(document.activeElement));
+      const next = readRoute(current.reviewToken);
+      if (next.path === "/regions?reset=1" && !history.state?.k89Catalog) {
+        scrollPositions.delete(next.path);
+        focusPositions.delete(next.path);
       }
       current = next;
       set(next);
@@ -89,17 +96,9 @@ function useHash() {
     if (scroller) scroller.scrollTo(0, top);
     else window.scrollTo(0, top);
   }, [path]);
-  return path;
+  return route;
 }
 function App() {
-  const [reviewToken,setReviewToken] = useState(startReview);
-  useEffect(() => {
-    const onInvite = () => {
-      if (location.hash.includes("review=")) setReviewToken(startReview());
-    };
-    addEventListener("hashchange",onInvite);
-    return () => removeEventListener("hashchange",onInvite);
-  },[]);
   const [demo] = useState(() => allowLocalDemo(import.meta.env.DEV, platform.kind, location.hostname)
     && new URLSearchParams(location.search).get("demo") !== "off" ? new LocalDemo() : null);
   const [s, set] = useState<State | null>(null),
@@ -108,7 +107,7 @@ function App() {
     [reward, setReward] = useState<{ path: string; achievement?: Achievement } | null>(null),
     [proposalPrompt, setProposalPrompt] = useState(false),
     [intro, showIntro] = useState(false);
-  const path = useHash(),
+  const { path, reviewToken } = useHash(),
     base = path.split("?")[0];
   useEffect(() => {
     if (s) return warmImages(!!demo, !s.onboarded || intro);
@@ -213,7 +212,7 @@ function App() {
   else if (base.startsWith("/material/"))
     content = <CityMaterialScreen id={base.slice(10)} s={s} />;
   else if (base === "/profile") content = <ProfileScreen s={s} foreign={role === "foreign"} demo={!!demo?.active} />;
-  else if (base === "/feed") content = <Feed s={s} demo={!!demo?.active} />;
+  else if (base === "/feed") content = <Feed s={s} />;
   else if (base === "/tasks") content = <TasksScreen s={s} />;
   else if (base === "/achievements") content = <AchievementsScreen s={s} />;
   else if (base === "/rating") content = <RatingScreen s={s} demo={!!demo?.active} />;
@@ -428,9 +427,6 @@ function App() {
       </div>
     </div>
   );
-}
-function startReview() {
-  return platform.kind === "local" && invitation();
 }
 document.addEventListener("error", retryImage, true);
 createRoot(document.getElementById("root")!).render(

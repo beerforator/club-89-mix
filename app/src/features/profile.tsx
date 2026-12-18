@@ -80,7 +80,7 @@ export function Photos({
     <PhotoCollection s={s} grouped={grouped} initialPhoto={initialPhoto} />
   </>;
 }
-export function PhotoCollection({ s, grouped = false, initialPhoto }: {
+function PhotoCollection({ s, grouped = false, initialPhoto }: {
   s: State;
   grouped?: boolean;
   initialPhoto?: string;
