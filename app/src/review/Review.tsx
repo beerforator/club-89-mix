@@ -173,7 +173,7 @@ export default function Review({token,page,role}:{token:string; page:string; rol
       </div>
       {error && <p role="alert">{error}</p>}
       {loading && !notes.length && <p role="status">Подключаемся к обсуждению…</p>}
-      {!loading && !error && !list.length && <p>Пока нет комментариев. Нажмите «Указать на экране» и выберите нужный элемент</p>}
+      {!loading && !error && !list.length && <p>Пока нет комментариев</p>}
       {list.map(n=><article key={n.id}>
         <header><strong>{n.author}</strong><small>{displayDate(n.updated)}{n.revision>1?" · изм.":""}</small></header>
         <button className="review-link" onClick={()=>{
@@ -193,7 +193,6 @@ export default function Review({token,page,role}:{token:string; page:string; rol
         <button disabled={loading} onClick={()=>void refresh()}>Обновить</button>
         <button disabled={!notes.length || !!error} onClick={()=>exportNotes(notes)}>Скачать все</button>
       </footer>
-      <small>Ссылка из адресной строки даёт доступ ко всем комментариям</small>
     </Panel>}
     {draft && (view==="edit" || view==="delete") && <Panel
       title={view==="delete"?"Удалить комментарий?":draft.revision?"Изменить комментарий":"Новый комментарий"}
@@ -205,7 +204,6 @@ export default function Review({token,page,role}:{token:string; page:string; rol
             onChange={e=>setDraft({...draft,author:e.target.value})}/></label>
           <label>Комментарий<textarea required maxLength={2000} rows={4} value={draft.body}
             onChange={e=>setDraft({...draft,body:e.target.value})} placeholder="Что нужно изменить?"/></label>
-          <small>Видно всем по ссылке обсуждения. Править и удалять можно в этом браузере</small>
         </> : <p>{draft.body}</p>}
         {error && <p role="alert">{error}</p>}
         <button className="primary" disabled={!draft.body.trim() || !draft.author.trim() || saving}>
